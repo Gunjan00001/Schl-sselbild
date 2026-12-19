@@ -1,0 +1,14 @@
+{
+  "name": "Schlüsselbild — Mixed Reality Link edition",
+  "short_name": "Schlüsselbild",
+  "description": "Encrypted QR pages recovered through the Meta Quest 3 passthrough camera on a Windows 11 virtual monitor (Mixed Reality Link).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070a14",
+  "theme_color": "#070a14",
+  "icons": [
+    { "src": "assets/emblem-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

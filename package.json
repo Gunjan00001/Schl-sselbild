@@ -1,0 +1,22 @@
+{
+  "name": "schluesselbild-mrl",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Schlüsselbild for Mixed Reality Link — encrypted QR pages, recovered through the Quest 3 passthrough camera on a Windows 11 virtual monitor.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.mjs",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/e2e.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "fixtures": "node scripts/make-fixtures.mjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "^1.4.4",
+    "zxing-wasm": "^2.2.2"
+  },
+  "devDependencies": {
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^23.11.1"
+  }
+}

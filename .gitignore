@@ -72,3 +72,13 @@ legacy/python/**/*.egg-info/
 # graphify / brainstorming artefacts
 /graphify-out/
 /.superpowers/
+
+# ── MRL app (Node / browser) ─────────────────────────────────────────────────
+/node_modules/
+/.cache/
+/.npm-cache/
+/.scratch/
+*.blend1
+*.blend2
+.DS_Store
+Thumbs.db

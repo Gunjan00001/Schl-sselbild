@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en" data-text-scale="medium" data-colorblind="false" data-reduce-motion="false">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schlüsselbild — Mixed Reality Link edition</title>
+  <meta name="description" content="Encrypted QR pages recovered through the Meta Quest 3 passthrough camera on a Windows 11 virtual monitor (Mixed Reality Link).">
+  <meta name="theme-color" content="#070a14">
+  <link rel="icon" type="image/png" href="app/assets/favicon.png">
+  <link rel="apple-touch-icon" href="app/assets/emblem-256.png">
+  <link rel="manifest" href="app/manifest.webmanifest">
+  <link rel="stylesheet" href="app/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#stage">Skip to content</a>
+
+  <div class="aurora" aria-hidden="true">
+    <i class="aurora__blob aurora__blob--a"></i>
+    <i class="aurora__blob aurora__blob--b"></i>
+    <i class="aurora__blob aurora__blob--c"></i>
+    <i class="aurora__grid"></i>
+    <i class="aurora__noise"></i>
+  </div>
+
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="topbar__inner">
+        <button class="brand" id="brand-home" type="button" aria-label="Schlüsselbild — go to Home">
+          <span class="brand__mark"><img src="app/assets/emblem-256.png" alt="" width="72" height="72"></span>
+          <span class="brand__text">
+            <span class="brand__name">Schlüsselbild</span>
+            <span class="brand__sub">Mixed Reality Link edition</span>
+          </span>
+        </button>
+
+        <nav class="topbar__nav" aria-label="Screens">
+          <button class="nav-link" type="button" data-nav="home">Home</button>
+          <button class="nav-link" type="button" data-nav="create">Create</button>
+          <button class="nav-link" type="button" data-nav="scan">Scan</button>
+        </nav>
+
+        <div class="topbar__tools">
+          <button class="pill pill--button" id="camera-pill" type="button" title="Camera status — opens the Scan screen">
+            <span class="dot" id="camera-pill-dot"></span>
+            <span class="pill__label" id="camera-pill-text">Camera not checked</span>
+          </button>
+          <button class="pill pill--button pill--key" id="key-pill" type="button" title="Manage the encryption key">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3M16 7l3 3M13.5 9.5l2.5 2.5"/></svg>
+            <span class="pill__label">Key</span>
+            <code class="pill__fp" id="key-pill-fp">—</code>
+          </button>
+          <button class="icon-btn" id="help-btn" type="button" aria-label="Help" title="Help">
+            <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.1 9a3 3 0 0 1 5.83 1c0 2-3 2.6-3 2.6M12 17h.01"/></svg>
+          </button>
+          <button class="icon-btn" id="settings-btn" type="button" aria-label="Settings" title="Settings">
+            <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-6.5M4 10V3M12 21v-8.5M12 8.5V3M20 21v-4.5M20 12V3M1.5 14.5h5M9.5 8.5h5M17.5 16.5h5"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="stage" class="stage" tabindex="-1">
+
+      <!-- ══════════════════════════ HOME ══════════════════════════ -->
+      <section class="screen" id="screen-home" data-screen="home" aria-labelledby="home-title">
+        <div class="hero">
+          <div class="hero__copy">
+            <span class="eyebrow">
+              <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.5l1.7 4.3 4.3 1.7-4.3 1.7L11 15.5l-1.7-4.3L5 9.5l4.3-1.7L11 3.5zM19 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1z"/></svg>
+              Meta Quest 3 · Mixed Reality Link
+            </span>
+            <h1 class="hero__title" id="home-title">Secrets that <span class="grad">only appear</span> when you look through the headset.</h1>
+            <p class="hero__lead">
+              Schlüsselbild encrypts a message into an ordinary-looking QR page. Anyone who scans it sees
+              random ciphertext. Point the Quest&nbsp;3 passthrough camera at the page — streamed to your
+              Windows desktop by Mixed Reality Link — and the plaintext appears on your virtual monitor.
+            </p>
+            <div class="hero__actions">
+              <button class="btn btn--primary btn--lg" id="home-create-btn" type="button">
+                <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2.2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Create a page
+              </button>
+              <button class="btn btn--soft btn--lg" id="home-scan-btn" type="button">
+                <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5V5a2 2 0 0 1 2-2h2.5M16.5 3H19a2 2 0 0 1 2 2v2.5M21 16.5V19a2 2 0 0 1-2 2h-2.5M7.5 21H5a2 2 0 0 1-2-2v-2.5M4 12h16"/></svg>
+                Scan a page
+              </button>
+            </div>
+            <ul class="hero__facts">
+              <li><span class="fact__dot"></span>AES-256-GCM</li>
+              <li><span class="fact__dot"></span>Segmented QR · ECC-H</li>
+              <li><span class="fact__dot"></span>Byte-compatible with the Python oracle</li>
+              <li><span class="fact__dot"></span>Runs offline</li>
+            </ul>
+          </div>
+
+          <div class="hero__art" aria-hidden="true">
+            <div class="emblem-card">
+              <div class="emblem-card__ring"></div>
+              <div class="emblem-card__glow"></div>
+              <img class="emblem-card__img" src="app/assets/emblem-256.png" alt="" width="256" height="256">
+              <span class="float-chip float-chip--a"><b>01</b> Encrypt</span>
+              <span class="float-chip float-chip--b"><b>02</b> 3 QR codes</span>
+              <span class="float-chip float-chip--c"><b>03</b> Reveal</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="how" aria-label="How Schlüsselbild works">
+          <article class="how__step">
+            <div class="how__top"><span class="how__num">01</span>
+              <span class="how__icon"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2.2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            </div>
+            <h3>Encrypt</h3>
+            <p>Your secret becomes one authenticated ciphertext blob, with a fresh random nonce every time. Change one byte and decryption fails.</p>
+          </article>
+          <article class="how__step">
+            <div class="how__top"><span class="how__num">02</span>
+              <span class="how__icon"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3.2v3.2H14zM20 14v.01M14 20v.01M20 20v.01"/></svg></span>
+            </div>
+            <h3>Compose</h3>
+            <p>The blob is cut into 256-byte chunks, wrapped in QR envelopes and printed as a 3-column page. Scanning it only ever yields random bytes.</p>
+          </article>
+          <article class="how__step how__step--accent">
+            <div class="how__top"><span class="how__num">03</span>
+              <span class="how__icon"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.5 7.5 16 12l6.5 4.5v-9z"/><rect x="1.5" y="5.5" width="14.5" height="13" rx="2.4"/></svg></span>
+            </div>
+            <h3>Reveal</h3>
+            <p>Mixed Reality Link exposes the Quest&nbsp;3 passthrough camera to Windows as a webcam. Every QR in view is collected across frames and the plaintext appears only if the tag verifies.</p>
+          </article>
+        </section>
+
+        <section class="link-card" aria-labelledby="link-title">
+          <div class="link-card__main">
+            <div class="card-head">
+              <span class="card-head__icon"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2.4"/><path d="M8 21h8M12 17v4"/></svg></span>
+              <div>
+                <h2 id="link-title">Mixed Reality Link</h2>
+                <p>The Quest 3 passthrough camera and your Windows desktop, on one virtual monitor.</p>
+              </div>
+            </div>
+            <div class="status-grid">
+              <div class="status-tile" id="home-camera-tile">
+                <span class="status-tile__label">Camera source</span>
+                <strong class="status-tile__value" id="home-camera-value">Not checked yet</strong>
+                <span class="status-tile__hint" id="home-camera-hint">Press “Check camera” or open Scan.</span>
+              </div>
+              <div class="status-tile">
+                <span class="status-tile__label">Encryption key</span>
+                <strong class="status-tile__value" id="home-key-value">—</strong>
+                <span class="status-tile__hint">32 random bytes · stored only in this browser profile.</span>
+              </div>
+            </div>
+            <div class="link-card__actions">
+              <button class="btn btn--soft" id="home-check-camera-btn" type="button">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 4.5v6h-6M2 19.5v-6h6"/><path d="M4.2 9.2a8.5 8.5 0 0 1 14-3.4L22 10.2M2 13.8l3.8 4.4a8.5 8.5 0 0 0 14-3.4"/></svg>
+                Check camera
+              </button>
+              <button class="btn btn--ghost" id="home-help-btn" type="button">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.1 9a3 3 0 0 1 5.83 1c0 2-3 2.6-3 2.6M12 17h.01"/></svg>
+                Setup guide
+              </button>
+            </div>
+          </div>
+          <aside class="link-card__aside">
+            <h3 class="mini-title">Before you scan</h3>
+            <ul class="checklist">
+              <li><span class="checklist__tick">✓</span><span><strong>Windows 11</strong> 22H2 or newer</span></li>
+              <li><span class="checklist__tick">✓</span><span><strong>Mixed Reality Link</strong> PC app <code>26.9105.9070.0</code> or newer</span></li>
+              <li><span class="checklist__tick">✓</span><span><strong>Quest 3 / 3S</strong> in Virtual Display with passthrough on</span></li>
+              <li><span class="checklist__tick">✓</span><span>Camera <strong>“Mixed Reality Link Passthrough”</strong> allowed in this browser</span></li>
+            </ul>
+          </aside>
+        </section>
+      </section>
+
+      <!-- ══════════════════════════ CREATE ══════════════════════════ -->
+      <section class="screen" id="screen-create" data-screen="create" aria-labelledby="create-heading" hidden>
+        <header class="screen-head">
+          <button class="btn btn--icon-ghost back-btn" type="button" data-back="home" aria-label="Back to Home">
+            <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="screen-head__text">
+            <h2 class="screen-title" id="create-heading">Create a page</h2>
+            <p class="screen-sub">Encrypt a secret and compose the QR page. Anyone scanning it recovers only ciphertext.</p>
+          </div>
+          <span class="step-chip">Step 1 · Encrypt</span>
+        </header>
+
+        <div class="create-grid">
+          <div class="card form-card">
+            <label class="field" for="create-secret">
+              <span class="field__label">Your secret</span>
+              <textarea id="create-secret" class="textarea" rows="6" maxlength="16384" placeholder="Type the message to hide…" spellcheck="false" autocomplete="off"></textarea>
+            </label>
+            <div class="field-row">
+              <span class="hint" id="create-counter">0 characters · about 1 QR code</span>
+              <span class="hint hint--mono" id="create-key-hint"></span>
+            </div>
+            <label class="field" for="create-title">
+              <span class="field__label">Page title <em>printed on the page — not secret</em></span>
+              <input id="create-title" class="input" type="text" maxlength="120" autocomplete="off" spellcheck="false">
+            </label>
+            <div class="form-actions">
+              <button class="btn btn--primary" id="create-encrypt-btn" type="button" disabled>
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2.2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Encrypt &amp; preview
+              </button>
+              <button class="btn btn--ghost" id="create-selftest-btn" type="button">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s7.5-3.6 7.5-9.3V5.5L12 2.6 4.5 5.5v6.7c0 5.7 7.5 9.3 7.5 9.3z"/><path d="m9 11.8 2.2 2.2 4-4.2"/></svg>
+                Self-test
+              </button>
+            </div>
+            <div class="banner" id="create-banner" role="status" hidden></div>
+          </div>
+
+          <div class="card preview-card">
+            <div class="preview-card__head">
+              <h3 class="mini-title">Page preview</h3>
+              <span class="pill pill--tiny" id="create-meta-pill">Not composed yet</span>
+            </div>
+            <div class="preview-card__stage" id="create-preview-stage">
+              <div class="preview-empty" id="create-preview-empty">
+                <svg class="icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3.2v3.2H14zM20 14v.01M14 20v.01M20 20v.01"/></svg>
+                <strong>Your page appears here</strong>
+                <span>Title band + 3 QR columns · 48 px margin · 36 px gutter</span>
+              </div>
+              <canvas id="create-preview-canvas" class="page-canvas" aria-label="Composed QR page preview" hidden></canvas>
+            </div>
+            <div class="preview-card__meta" id="create-meta" hidden>
+              <span class="meta-chip" id="create-meta-chunks">—</span>
+              <span class="meta-chip" id="create-meta-bytes">—</span>
+              <span class="meta-chip meta-chip--muted">ciphertext only</span>
+            </div>
+            <div class="preview-card__actions">
+              <button class="btn btn--soft" id="create-export-btn" type="button" disabled>
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                Export PNG
+              </button>
+              <button class="btn btn--ghost" id="create-sendscan-btn" type="button" disabled title="Decrypt the page you just composed, without a camera">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5V5a2 2 0 0 1 2-2h2.5M16.5 3H19a2 2 0 0 1 2 2v2.5M21 16.5V19a2 2 0 0 1-2 2h-2.5M7.5 21H5a2 2 0 0 1-2-2v-2.5M4 12h16"/></svg>
+                Simulate scan
+              </button>
+            </div>
+            <p class="fineprint">A fresh random nonce is generated on every encryption. The key never touches the page.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ SCAN ══════════════════════════ -->
+      <section class="screen" id="screen-scan" data-screen="scan" aria-labelledby="scan-heading" hidden>
+        <header class="screen-head">
+          <button class="btn btn--icon-ghost back-btn" type="button" data-back="home" aria-label="Back to Home">
+            <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="screen-head__text">
+            <h2 class="screen-title" id="scan-heading">Scan a page</h2>
+            <p class="screen-sub">Point the headset at the page. Every QR in view is collected, reassembled and authenticated.</p>
+          </div>
+          <span class="step-chip">Step 2 · Reveal</span>
+        </header>
+
+        <div class="scan-grid">
+          <div class="card scan-card">
+            <div class="viewport" id="scan-viewport" data-state="idle">
+              <video id="scan-video" class="viewport__video" playsinline muted></video>
+              <div class="viewport__shade" aria-hidden="true"></div>
+              <div class="viewport__brackets" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div class="viewport__scanline" aria-hidden="true"></div>
+              <div class="viewport__top">
+                <span class="chip chip--scan" id="scan-chip">
+                  <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5V5a2 2 0 0 1 2-2h2.5M16.5 3H19a2 2 0 0 1 2 2v2.5M21 16.5V19a2 2 0 0 1-2 2h-2.5M7.5 21H5a2 2 0 0 1-2-2v-2.5M4 12h16"/></svg>
+                  <span id="scan-chip-text">READY</span>
+                </span>
+                <span class="chip chip--source" id="scan-source-chip">
+                  <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.5 7.5 16 12l6.5 4.5v-9z"/><rect x="1.5" y="5.5" width="14.5" height="13" rx="2.4"/></svg>
+                  <span id="scan-source-text">No camera</span>
+                </span>
+              </div>
+              <div class="viewport__placeholder" id="scan-placeholder">
+                <div class="viewport__ph-icon">
+                  <svg class="icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.5 7.5 16 12l6.5 4.5v-9z"/><rect x="1.5" y="5.5" width="14.5" height="13" rx="2.4"/></svg>
+                </div>
+                <strong id="scan-ph-title">Camera is off</strong>
+                <span id="scan-ph-text">Press “Start scanning” to open the camera. Through Mixed Reality Link, pick “Mixed Reality Link Passthrough”.</span>
+              </div>
+              <div class="viewport__bottom">
+                <span class="stat" id="scan-stat-chunks">Chunks 0 / 0</span>
+                <span class="stat" id="scan-stat-fps">— fps</span>
+                <span class="stat" id="scan-stat-ms">— ms</span>
+              </div>
+              <div class="viewport__progress" id="scan-progress" hidden><i id="scan-progress-fill"></i></div>
+            </div>
+
+            <div class="scan-controls">
+              <button class="btn btn--primary" id="scan-toggle-btn" type="button">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.8 20 12 6 20.2V3.8z"/></svg>
+                <span id="scan-toggle-text">Start scanning</span>
+              </button>
+              <label class="select-wrap" title="Camera source">
+                <span class="sr-only">Camera source</span>
+                <select id="scan-camera-select" class="select"></select>
+                <svg class="icon select-wrap__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </label>
+              <button class="btn btn--icon-ghost" id="scan-camera-refresh" type="button" title="Refresh camera list" aria-label="Refresh camera list">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 4.5v6h-6M2 19.5v-6h6"/><path d="M4.2 9.2a8.5 8.5 0 0 1 14-3.4L22 10.2M2 13.8l3.8 4.4a8.5 8.5 0 0 0 14-3.4"/></svg>
+              </button>
+              <span class="scan-controls__spacer"></span>
+              <button class="btn btn--ghost" id="scan-import-btn" type="button">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                Import image
+              </button>
+              <button class="btn btn--ghost" id="scan-demo-btn" type="button" title="Compose a demo page and scan it in memory — no camera needed">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5M15 9h.01"/></svg>
+                Demo page
+              </button>
+            </div>
+
+            <div class="banner" id="scan-banner" role="status" hidden></div>
+            <div class="scan-hintline">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5V11M12 7.7h.01"/></svg>
+              Drag a page image onto the preview, or paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd>. Press <kbd>Esc</kbd> to stop scanning.
+            </div>
+          </div>
+
+          <aside class="scan-side">
+            <div class="card side-card">
+              <h3 class="mini-title">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.5 7.5 16 12l6.5 4.5v-9z"/><rect x="1.5" y="5.5" width="14.5" height="13" rx="2.4"/></svg>
+                Camera source
+              </h3>
+              <div class="source-block">
+                <span class="source-block__badge" id="scan-source-badge">Not checked</span>
+                <strong class="source-block__label" id="scan-source-label">No camera selected</strong>
+                <p class="source-block__help" id="scan-source-help">Mixed Reality Link exposes the Quest&nbsp;3 passthrough camera to Windows as <em>Mixed Reality Link Passthrough</em>. The app prefers it automatically.</p>
+              </div>
+              <button class="btn btn--soft btn--block" id="scan-check-btn" type="button">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 4.5v6h-6M2 19.5v-6h6"/><path d="M4.2 9.2a8.5 8.5 0 0 1 14-3.4L22 10.2M2 13.8l3.8 4.4a8.5 8.5 0 0 0 14-3.4"/></svg>
+                Detect cameras
+              </button>
+            </div>
+            <div class="card side-card">
+              <h3 class="mini-title">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.5l1.7 4.3 4.3 1.7-4.3 1.7L11 15.5l-1.7-4.3L5 9.5l4.3-1.7L11 3.5zM19 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1z"/></svg>
+                Scan tips
+              </h3>
+              <ul class="tips">
+                <li><strong>Fill the view.</strong> One or two QRs should fill the passthrough frame — move closer if nothing locks on.</li>
+                <li><strong>Pan across the page.</strong> Chunks are collected across frames, so a 5-QR page completes while you sweep over it.</li>
+                <li><strong>Kill glare, hold steady.</strong> Every frame is retried; one clean frame is enough.</li>
+                <li><strong>Wrong key?</strong> A complete page that fails authentication shows <em>INVALID</em> and scanning keeps going.</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ DECODED ══════════════════════════ -->
+      <section class="screen" id="screen-decoded" data-screen="decoded" aria-labelledby="decoded-heading" hidden>
+        <div class="decoded-wrap">
+          <div class="decoded-halo" aria-hidden="true"></div>
+          <div class="card decoded-card">
+            <div class="decoded-card__top">
+              <span class="chip chip--ok chip--big">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <span>OK — DECRYPTED</span>
+              </span>
+              <span class="hint" id="decoded-time"></span>
+            </div>
+            <h2 class="decoded-card__title" id="decoded-heading">Recovered plaintext</h2>
+            <div class="plaintext" id="decoded-text" tabindex="0" aria-label="Recovered plaintext"></div>
+            <div class="decoded-meta">
+              <span class="meta-chip" id="decoded-meta-chunks">—</span>
+              <span class="meta-chip" id="decoded-meta-chars">—</span>
+              <span class="meta-chip" id="decoded-meta-key">—</span>
+            </div>
+            <div class="decoded-actions">
+              <button class="btn btn--primary" id="decoded-copy-btn" type="button">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12.5" height="12.5" rx="2.2"/><path d="M5.5 15H4.5a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2H13a2 2 0 0 1 2 2v1"/></svg>
+                Copy text
+              </button>
+              <button class="btn btn--soft" id="decoded-again-btn" type="button">
+                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5V5a2 2 0 0 1 2-2h2.5M16.5 3H19a2 2 0 0 1 2 2v2.5M21 16.5V19a2 2 0 0 1-2 2h-2.5M7.5 21H5a2 2 0 0 1-2-2v-2.5M4 12h16"/></svg>
+                Scan another
+              </button>
+              <button class="btn btn--ghost" id="decoded-home-btn" type="button">Home</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════ SETTINGS ══════════════════════════ -->
+      <section class="screen" id="screen-settings" data-screen="settings" aria-labelledby="settings-heading" hidden>
+        <header class="screen-head">
+          <button class="btn btn--icon-ghost back-btn" type="button" data-back="home" aria-label="Back to Home">
+            <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="screen-head__text">
+            <h2 class="screen-title" id="settings-heading">Settings</h2>
+            <p class="screen-sub">Tuned for reading a virtual monitor through a headset — comfortable type, clear status, one camera to trust.</p>
+          </div>
+        </header>
+
+        <div class="settings-grid">
+          <div class="card setting-card">
+            <h3 class="mini-title">
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              Appearance
+            </h3>
+            <div class="setting-row">
+              <div class="setting-row__text"><strong>Text size</strong><span>Scales every label, paragraph and button.</span></div>
+              <div class="segmented" id="set-textscale" role="group" aria-label="Text size">
+                <button type="button" data-value="small">S</button>
+                <button type="button" data-value="medium">M</button>
+                <button type="button" data-value="large">L</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-row__text"><strong>Colour-blind-safe status</strong><span>Blue / grey / orange instead of green / amber / red.</span></div>
+              <label class="switch"><input type="checkbox" id="set-colorblind"><span class="switch__track"><span class="switch__thumb"></span></span><span class="sr-only">Colour-blind-safe status colours</span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-row__text"><strong>Reduce motion</strong><span>Turns off fades, floating glows and the scan line.</span></div>
+              <label class="switch"><input type="checkbox" id="set-motion"><span class="switch__track"><span class="switch__thumb"></span></span><span class="sr-only">Reduce motion</span></label>
+            </div>
+          </div>
+
+          <div class="card setting-card">
+            <h3 class="mini-title">
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.5 7.5 16 12l6.5 4.5v-9z"/><rect x="1.5" y="5.5" width="14.5" height="13" rx="2.4"/></svg>
+              Camera &amp; scanning
+            </h3>
+            <label class="field" for="set-camera">
+              <span class="field__label">Preferred camera</span>
+              <select id="set-camera" class="select select--block"></select>
+            </label>
+            <p class="hint">“Mixed Reality Link Passthrough” is chosen automatically when it is present. “System default” follows Windows.</p>
+            <div class="setting-row">
+              <div class="setting-row__text"><strong>Scan sensitivity</strong><span>Quick is lighter on the PC; Thorough retries harder on every frame.</span></div>
+              <div class="segmented" id="set-sensitivity" role="group" aria-label="Scan sensitivity">
+                <button type="button" data-value="quick">Quick</button>
+                <button type="button" data-value="balanced">Balanced</button>
+                <button type="button" data-value="thorough">Thorough</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card setting-card">
+            <h3 class="mini-title">
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3M16 7l3 3M13.5 9.5l2.5 2.5"/></svg>
+              Encryption key
+            </h3>
+            <div class="key-box">
+              <span class="key-box__label">Key fingerprint · SHA-256</span>
+              <code id="set-key-fp">—</code>
+            </div>
+            <div class="setting-actions">
+              <button class="btn btn--soft" id="set-key-export" type="button">Copy key (hex)</button>
+              <button class="btn btn--soft" id="set-key-replace" type="button">Replace key…</button>
+              <button class="btn btn--ghost btn--danger" id="set-key-rotate" type="button">New random key</button>
+            </div>
+            <p class="hint">Pages made with one key can only be read with that key. Copy the key first if you rotate.</p>
+          </div>
+
+          <div class="card setting-card">
+            <h3 class="mini-title">
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5V11M12 7.7h.01"/></svg>
+              About
+            </h3>
+            <dl class="about-list">
+              <div><dt>Version</dt><dd id="about-version">1.0.0</dd></div>
+              <div><dt>Target</dt><dd>Windows 11 · Mixed Reality Link · Meta Quest 3 / 3S</dd></div>
+              <div><dt>Wire format</dt><dd><code>nonce(12)‖tag(16)‖ciphertext</code> · envelope <code>[idx][total][len:2BE][chunk]</code> · 256 B chunks · ECC-H</dd></div>
+              <div><dt>Engine</dt><dd>WebCrypto AES-256-GCM · zxing-wasm reader · cross-frame chunk collector</dd></div>
+              <div><dt>Storage</dt><dd>Settings and key stay in this browser profile. Nothing is uploaded.</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Schlüsselbild <span id="footer-version">1.0.0</span></span>
+      <span class="footer__sep">·</span>
+      <span>Wire format v1</span>
+      <span class="footer__sep">·</span>
+      <span>Runs locally on your PC — nothing leaves it</span>
+      <span class="footer__grow"></span>
+      <span class="footer__muted">A college proof of concept, not a production security product</span>
+    </footer>
+  </div>
+
+  <div id="modal-root" class="modal-root" hidden></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+  <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif" hidden>
+
+  <!-- ══════════════════════════ MODAL TEMPLATES ══════════════════════════ -->
+  <template id="tpl-help">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <header class="modal__head">
+        <div>
+          <span class="eyebrow eyebrow--sm">Setup guide</span>
+          <h2 id="help-title">How Schlüsselbild works with Mixed Reality Link</h2>
+        </div>
+        <button class="icon-btn" type="button" data-modal-close aria-label="Close help">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <div class="modal__body">
+        <section>
+          <h3>The idea</h3>
+          <p>A secret is encrypted with <strong>AES-256-GCM</strong> and printed onto an ordinary-looking page as one or more QR codes. Anyone glancing at the page — or scanning it with a phone — recovers only random ciphertext. With the same 32-byte key loaded here, pointing the Quest&nbsp;3 passthrough camera at the page recovers the plaintext on your virtual monitor.</p>
+        </section>
+        <section>
+          <h3>Where Mixed Reality Link fits</h3>
+          <p><strong>Mixed Reality Link</strong> (the Windows 11 PC app, paired with Virtual Display on Quest&nbsp;3 / 3S) streams your Windows desktop to the headset as up to three virtual monitors over Wi‑Fi or USB‑C. Since PC app <code>26.9105.9070.0</code> it also exposes the headset's forward-facing camera to Windows as an ordinary webcam called <code>Mixed Reality Link Passthrough</code>.</p>
+          <p>This app runs in Edge or Chrome on that Windows desktop. It opens the passthrough webcam with the standard browser camera API, decodes every QR in a frame, collects chunks across frames, and decrypts only when the GCM tag verifies. That is the whole link — no native app, no ADB, no headset install.</p>
+        </section>
+        <section>
+          <h3>What a desktop app cannot do through MRL</h3>
+          <ul class="ticks">
+            <li><strong>No 3D anchoring.</strong> The passthrough feed is a plain 2D webcam stream with no camera pose or intrinsics, so the plaintext cannot be pinned in space to the paper page; it appears on the virtual monitor instead. The world-anchored overlay lives in the archived native Quest port under <code>legacy/quest-unity/</code>.</li>
+            <li><strong>PC app version.</strong> Builds older than <code>26.9105.9070.0</code> do not expose a camera at all.</li>
+            <li><strong>Same machine.</strong> The PC and the headset must be paired in an active Mixed Reality Link session for the camera to exist.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Quick start</h3>
+          <ol class="steps">
+            <li><strong>Create a page.</strong> Type a secret, press <em>Encrypt &amp; preview</em>, export the PNG, and show it full-screen on a phone or print it.</li>
+            <li><strong>Start Mixed Reality Link</strong> on the PC and Virtual Display in the headset, with passthrough on.</li>
+            <li><strong>Open Scan</strong> and press <em>Start scanning</em>. Allow camera access; the app prefers <em>Mixed Reality Link Passthrough</em>.</li>
+            <li><strong>Look at the page.</strong> Hold it steady, fill the view with one or two QRs, and pan slowly across multi-QR pages. The plaintext opens automatically.</li>
+          </ol>
+        </section>
+        <section>
+          <h3>Controls</h3>
+          <ul class="ticks">
+            <li><kbd>Esc</kbd> closes dialogs and stops scanning.</li>
+            <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> in Create encrypts and previews.</li>
+            <li>Drag a page image onto the Scan preview, or paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd>, to decrypt without a camera.</li>
+            <li>Every action is reachable by keyboard; status is always shown as icon + word + colour.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Privacy &amp; limits</h3>
+          <p>The key is 32 random bytes kept in this browser profile — it is the trust boundary. There is no key exchange, password derivation or multi-recipient support, and the demo has not been evaluated against a determined adversary. It is a college proof of concept, not a product.</p>
+        </section>
+        <section>
+          <h3>If something is not working</h3>
+          <ul class="ticks">
+            <li><strong>No camera listed:</strong> update the Mixed Reality Link PC app, start a Virtual Display session, then press <em>Detect cameras</em>. Allow camera access for this site.</li>
+            <li><strong>INVALID — wrong key or altered page:</strong> the page authenticated as a complete page but failed the GCM check. Load the key it was created with.</li>
+            <li><strong>Chunks 2 / 5 forever:</strong> the remaining QRs are outside the camera view or too blurry — step back slightly and pan across the whole page.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-key">
+    <div class="modal modal--sm" role="dialog" aria-modal="true" aria-labelledby="key-title">
+      <header class="modal__head">
+        <div>
+          <span class="eyebrow eyebrow--sm">Encryption key</span>
+          <h2 id="key-title">Load a key</h2>
+        </div>
+        <button class="icon-btn" type="button" data-modal-close aria-label="Close key dialog">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <div class="modal__body">
+        <p>Paste a page's key as <strong>64 hex characters</strong> or <strong>base64</strong> (32 bytes). Pages can only be read with the key they were created with.</p>
+        <label class="field" for="key-input">
+          <span class="field__label">Key</span>
+          <textarea id="key-input" class="textarea textarea--mono" rows="3" spellcheck="false" autocomplete="off" placeholder="64 hex characters, or base64 for 32 bytes"></textarea>
+        </label>
+        <p class="field-error" id="key-error" role="alert" hidden></p>
+        <div class="key-current">Current key fingerprint: <code id="key-current-fp">—</code></div>
+        <div class="modal__actions">
+          <button class="btn btn--primary" id="key-save-btn" type="button">Use this key</button>
+          <button class="btn btn--ghost" id="key-generate-btn" type="button">Generate a new random key</button>
+          <button class="btn btn--ghost" type="button" data-modal-close>Cancel</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script type="module" src="app/js/main.js"></script>
+</body>
+</html>

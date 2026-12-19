@@ -1,95 +1,153 @@
 # Architecture
 
-Schlüsselbild is a layered pipeline, mirrored from the original Kitsune Python implementation
-so the two stay byte-compatible. Each layer has one responsibility and passes a well-defined
-value to the next.
+Schlüsselbild for Mixed Reality Link is a static web app plus a zero-dependency
+local server. The engine is DOM-free ES modules under `app/js/core/`, so the
+exact same code runs in Edge/Chrome on the Windows PC and in Node for tests.
 
 ## Layers
 
 ```
-ENCODE
+ENCODE  (Create screen / core/page.js)
   secret string
-      │  AesGcmCodec.Encrypt          (Crypto)
+      │  crypto.js  aesGcmEncrypt      WebCrypto AES-256-GCM, random 96-bit nonce
       ▼
   nonce(12) ‖ tag(16) ‖ ciphertext
-      │  QrEnvelope.Split             (Qr)
+      │  envelope.js  splitBlob        ≤255 chunks of 256 bytes
       ▼
-  [index:1][total:1][len:2 BE][chunk] per QR
-      │  ZxingQrEncoder.Encode        (Qr)
+  [index:1][total:1][len:2 BE][chunk]  per QR
+      │  qr.js  encodeQrMatrix → renderQrTile   qrcode-generator, byte mode, ECC-H, 10 px modules, 4-module quiet zone
       ▼
-  QR textures  ──  PageComposer.Compose  ──▶  page Texture2D  ──▶  PNG
+  QR tiles ── page.js composePage (48 px margin, 36 px gutter, 24 px title gap, 3 cols, title band) ──▶ RGBA Raster
+      │  ui/canvas-title.js (browser) or page-font.js bitmap (headless)
+      ▼
+  <canvas> preview ── Export PNG ──▶ downloads/schlusselbild-page-<stamp>.png
 
-DECODE
-  passthrough frame (Texture)
-      │  PassthroughScanner (throttled) + FrameDecoder (downscale, grayscale)
+DECODE  (Scan screen / ui/scan-controller.js → core/scanner.js)
+  <video> (Mixed Reality Link Passthrough webcam via getUserMedia)
+      │  hidden canvas, ≤1280 px long edge (60 fps preview stays untouched)
       ▼
-  page Texture2D
-      │  ZxingQrDecoder.DecodeAll     (Qr)
+  RGBA frame
+      │  qr-decode.js  decodeQrRgba    zxing-wasm reader, profiles: quick → thorough
       ▼
-  QR envelopes (any order)
-      │  QrEnvelope.Reassemble        (Qr)
+  QR payloads (raw bytes)
+      │  envelopesFromResults          self-consistent headers only; strays/malformed separated
       ▼
-  ciphertext blob
-      │  AesGcmCodec.Decrypt          (Crypto)
+  ChunkCollector (envelope.js)         ACROSS frames: add → complete → blob
+      │  crypto.js  aesGcmDecrypt      tag verified by WebCrypto
       ▼
-  recovered plaintext  ──▶  AppController.ShowDecoded  ──▶  Decoded screen
+  plaintext ── handleScanResult ──▶ Decoded screen (only ever on ScanStatus.DECODED)
 ```
 
-## Assemblies and file map
+## Engine sharpening (what is different from a naive one-frame decoder)
 
-`Assets/Schlusselbild/Runtime/Schlusselbild.Runtime.asmdef` (namespace root `Schlusselbild`)
-references `meta.xr.mrutilitykit`, `Oculus.VR`, `UnityEngine.UI`, `Unity.TextMeshPro`.
+| Mechanism | Where | Why it matters with MRL |
+|---|---|---|
+| **Cross-frame `ChunkCollector`** | `core/envelope.js` | A multi-QR page rarely fits one passthrough frame. Chunks are accumulated in any order across frames and the page completes while the viewer pans. A different `total` or a conflicting chunk for a held index restarts collection on the new page; a completed set is always consumed (reset) after the decrypt attempt. |
+| **Profiled decode passes** | `core/qr-decode.js`, `core/scanner.js` | `quick` (no tryHarder, no invert/denoise) runs every frame; `thorough` (+tryHarder, invert, denoise) is tried only when the cheap pass found nothing, on a schedule set by the sensitivity setting (`profilesForFrame`). Imported images use `balanced` → `thorough`. |
+| **Structured results, never exceptions** | `core/errors.js`, `core/scanner.js` | Every frame yields `no-qr`, `collecting {have,total,missing}`, `decoded {plaintext,chunkCount}`, or `invalid {reason}` with stable codes (`AUTH_FAILED`, `NOT_AN_ENVELOPE`, `ENVELOPE_BAD_LENGTH`, `KEY_MISSING`, …). The camera loop cannot be wedged by a bad frame. |
+| **Self-consistent envelope gate** | `core/page.js` `envelopesFromResults` | A random QR (URL, menu) has ≥4 bytes but no valid header → reported as `NOT_AN_ENVELOPE` with the header reason kept in `cause`, instead of leaking a misleading "chunk length" error. |
+| **Strict header validation** | `core/envelope.js` `parseEnvelope` | Rejects short envelopes, declared/carried length mismatch, chunks > 256 bytes, `total == 0`, `index ≥ total`; `reassemble` additionally rejects inconsistent totals, conflicting duplicates and missing indices, and tolerates identical duplicates. |
+| **Every error path fails closed** | `core/crypto.js` | Wrong key, tampered nonce/tag/ciphertext or a flipped bit → `AUTH_FAILED`; non-UTF-8 authenticated bytes → `PLAINTEXT_NOT_UTF8`; short blobs → `BLOB_TOO_SHORT` before WebCrypto is touched. Text is only returned after `subtle.decrypt` succeeds. |
+| **Single-flight, time-boxed scan loop** | `ui/scan-controller.js` | The next frame is scheduled only after the current decode finishes (55 ms base interval), so slow PCs drop frame rate instead of piling up work. Stats: rolling fps, EMA of decode ms, last total ms. |
+| **Fast SIMD-free pixel path** | `core/raster.js` | QR tiles are drawn run-length per module row; page composition and PNG previews work on one RGBA buffer; `downscale` uses an exact area-average box filter so QR edges stay crisp. |
+| **Camera preference logic** | `core/camera.js` | Pure scoring: `Mixed Reality Link Passthrough` (100) > other Mixed Reality Link cameras incl. Avatar (80, avatar −20) > generic "passthrough" (60) > webcam (10). A saved device id wins if still present; stale ids fall back to the best match. |
 
-| Path | Responsibility | Notes |
-|------|----------------|-------|
-| `Crypto/AesGcmCodec.cs` | `Encrypt(string,byte[]) -> blob`, `Decrypt(blob,byte[]) -> string`. | Frozen blob layout. |
-| `Crypto/ManagedGcm.cs` | Pure C# AES-256-GCM (CTR + GHASH). | Replaces the Mono-unsupported `AesGcm`. |
-| `Crypto/KeyStore.cs` | Load/create the 32-byte `key.bin`. | `persistentDataPath`. |
-| `Crypto/KeyImporter.cs` | Parse a 64-char hex or base64 key. | Used by the in-VR key dialog. |
-| `Qr/QrEnvelope.cs` | Split/reassemble the chunk envelope; validates indices. | Order-independent. |
-| `Qr/ZxingQrEncoder.cs` | Envelope bytes -> QR `Texture2D` (byte mode, ECC-H). | ISO-8859-1 mapping. |
-| `Qr/ZxingQrDecoder.cs` | Image -> all QR raw bytes (`Result.RawBytes`). | Multi-symbol. |
-| `Qr/IQrEncoder.cs`, `Qr/IQrDecoder.cs` | Backend abstraction. | Swap for native later. |
-| `Page/PageLayout.cs` | Page constants (margins, gap, columns, title). | Matches Python. |
-| `Page/PageComposer.cs` | Secret -> composed page `Texture2D`. | Uses Crypto + Qr. |
-| `Page/PageDecoder.cs` | Page `Texture2D` -> plaintext. | Uses Qr + Crypto. |
-| `Page/PageFont.cs` | Tiny bitmap font for the page title band. | No external font. |
-| `Capture/FrameDecoder.cs` | Camera frame -> downscale -> grayscale -> decode. | Testable with fixtures. |
-| `Capture/PassthroughScanner.cs` | MonoBehaviour retry loop over `Meta.XR.PassthroughCameraAccess`. | Emits status/decoded/invalid/frame events. |
-| `App/AppSettings.cs` | Persisted comfort/accessibility settings. | `PlayerPrefs`. |
-| `App/AppController.cs` | Owns screens, key, navigation, scanner wiring, modals. | Single source of UI truth. |
-| `App/UiBootstrap.cs` | Builds canvas, screens, pointers at runtime. | Attached to `AppRoot`. |
-| `App/VersionInfo.cs` | In-app version string. | Mirrors `rules.md`. |
-| `Ui/UiTheme.cs` | Palette, radii, spacing, font sizes, status mapping. | Design tokens. |
-| `Ui/UiSprites.cs` | Procedural rounded 9-slice sprites (fill + stroke). | Cached. |
-| `Ui/UiFactory.cs` | Builders for panels, buttons, sliders, toggles, scroll views. | Rounded + border + shadow. |
-| `Ui/OvrUiInput.cs` | `OVRInputModule` setup, hand selection, ray visuals. | Official Meta input. |
-| `Ui/Keypad.cs` | In-world keypad widget + `KeypadModel`. | Model is unit-tested. |
-| `Ui/Screens/*.cs` | Home, Create, Scan, Decoded, Settings. | `ScreenBase` + fade-in. |
+## Module map
 
-`Assets/Editor/ProjectBootstrap.cs` installs UPM packages once.
-`Assets/Editor/SceneBuilder.cs` builds `Scenes/Main.unity` reproducibly.
-`Assets/Editor/DevTools.cs` provides dev utilities: export interop page, build APK,
-capture Game view / all screens.
+| Path | Responsibility | DOM? |
+|---|---|---|
+| `app/js/core/bytes.js` | UTF-8, hex, base64/base64url, binary-string helpers | no |
+| `app/js/core/errors.js` | `SchlusselbildError`, stable codes, human messages, reason labels | no |
+| `app/js/core/crypto.js` | AES-256-GCM blob encrypt/decrypt (`nonce‖tag‖ciphertext`) | WebCrypto |
+| `app/js/core/keys.js` | Key generation, `parseKey` (hex/base64/base64url, separators), fingerprint (SHA-256) | WebCrypto |
+| `app/js/core/envelope.js` | Envelope split/parse/reassemble + `ChunkCollector` | no |
+| `app/js/core/qr.js` | QR matrix (`qrcode-generator`) + RGBA tile renderer | no |
+| `app/js/core/qr-decode.js` | zxing-wasm reader loader, decode profiles, result mapping to raw bytes | wasm |
+| `app/js/core/raster.js` | RGBA pixel buffer: fill, blit, blend, crop, pad, area-average resize | no |
+| `app/js/core/page-font.js` | 5×7 title bitmap font (ported from the Quest port) | no |
+| `app/js/core/page.js` | Layout constants, `composePage`, `decodePageImage`, chunk estimates | no |
+| `app/js/core/scanner.js` | `FrameScanner` state machine over `ChunkCollector`, `profilesForFrame` | no |
+| `app/js/core/settings.js` | Validated, persisted preferences (`SettingsStore`) | injected storage |
+| `app/js/core/keystore.js` | Local 32-byte key persistence (`KeyStore`) | injected storage |
+| `app/js/core/camera.js` | Camera scoring/picking, error mapping, `CameraSession` (getUserMedia wrapper) | thin |
+| `app/js/ui/icons.js`, `dom.js` | Inline SVG icon set; `$`, banners, toasts, clipboard, download | yes |
+| `app/js/ui/canvas-title.js` | Fitted Canvas-2D title band renderer (blended onto the raster) | yes |
+| `app/js/ui/scan-controller.js` | `ScanLoop` (video → canvas → `FrameScanner`), file/image → RGBA | yes |
+| `app/js/main.js` | App controller: navigation, camera flow, create/scan/decoded/settings wiring, modals | yes |
+| `app/js/version.js` | In-app version mirrored from `rules.md` | no |
+| `server/server.mjs` | Static server on `127.0.0.1` (default 4173, next free port), MIME types incl. `application/wasm`, blocks dot-paths / `node_modules` / `legacy` | Node |
+| `app/vendor/` | zxing-wasm reader ES build + 0.9 MB wasm, qrcode-generator ESM, licences | — |
 
-## Runtime wiring
+## Runtime wiring (`app/js/main.js`)
 
-`Scenes/Main.unity` contains two roots: `OVRCameraRig` (OVRManager, OVRPassthroughLayer,
-OVRHeadsetEmulator) and `AppRoot` (`UiBootstrap` + `PassthroughScanner`).
+```
+boot()
+ ├─ SettingsStore(localStorage)        → data-text-scale / data-colorblind / data-reduce-motion on <html>
+ ├─ KeyStore(localStorage).ensureKey() → 32 random bytes on first run; fingerprint in pills/settings
+ ├─ FrameScanner({ key })              → owns ChunkCollector; setKey() on key change
+ ├─ CameraSession()                    → getUserMedia / enumerateDevices wrapper
+ ├─ ScanLoop({ scanner, video, … })    → handleScanResult()
+ ├─ createCanvasTitleRenderer()
+ ├─ wireEvents(), wireToasts()
+ └─ showScreen("home") → data-ready="true" → warmupQrDecoder() in the background
+```
 
-`UiBootstrap.Awake` loads settings, builds the event system, canvas and `Screens` container,
-creates the `AppController`, wires `OvrUiInput` to the hand anchors, and applies the tracking
-origin. `AppController.Initialize` loads the key, builds the five screens, binds the scanner,
-sets `initialized = true`, then `ShowHome()`.
+State lives in one `state` object (`screen`, `settings`, `key`, `composed`,
+`scanning`, `camera`, `lastDecoded`). `showScreen(name)` hides all five screens,
+shows one, restarts its entrance animation and runs enter hooks (Scan refreshes
+the device list; Settings re-syncs controls; Decoded focuses *Copy text*).
 
-Only one screen is active at a time; `Show()` calls `HideAll()` then activates the target and
-fades it in.
+### Scan flow
+
+```
+click Start scanning
+  → refreshCameras({requestPermission:true})  (inside the click gesture, so labels unlock)
+  → CameraSession.start(preferredDeviceId, <video>)   ← prefers MRL Passthrough
+  → ScanLoop.start()  →  every tick:
+        drawImage(video) → getImageData → FrameScanner.processFrame(image, {profiles: profilesForFrame(mode, n)})
+        → handleScanResult(result)
+             no-qr      → chip "SCANNING…", banner "Looking for a page…"
+             collecting → chip "COLLECTING… 2/3", progress bar, missing list
+             invalid    → chip "× INVALID — AUTH FAILED" / "NOT A SCHLÜSSELBILD PAGE", banner, 3 s recovery
+             decoded    → viewport "found", stop loop + camera, reset collector, open Decoded
+```
+
+`Import image`, `Demo page`, `Simulate scan` and the Create screen's
+`Self-test` use fresh `FrameScanner` instances with the same key, so a partial
+live scan can never mix with an offline decode.
+
+### Title band, preview and export
+
+`composePage` encrypts → splits → renders QR tiles → measures the title via the
+injected `titleRenderer` → builds one RGBA `Raster`. The browser renderer draws
+the title with Canvas 2D at a size fitted to the grid width and alpha-blends it
+into the raster; the headless default uses the 5×7 bitmap font ported from the
+Quest port. `main.js` writes the raster into `<canvas id="create-preview-canvas">`
+with `putImageData`; the same canvas is the PNG export source (`toBlob`).
 
 ## Data-flow guarantees
 
-- The crypto blob and QR envelope are validated structurally before any decrypt; a wrong key
-  or a tampered byte raises `CryptographicException` and is never shown as plaintext.
-- Reassembly is order-independent and rejects missing, duplicate-conflicting, out-of-range or
-  inconsistent chunks.
-- The scanner never throws: absent camera, incomplete pages and auth failures are reported as
-  status and the loop continues.
+- **Confidentiality of the artifact:** the page contains only `nonce‖tag‖ciphertext`
+  and a public title; the key never leaves the browser profile.
+- **Integrity:** plaintext is shown only after WebCrypto verifies the GCM tag of
+  a completely reassembled blob; any other outcome is a status, never text.
+- **Order independence:** chunks are indexed in their 4-byte header; identical
+  duplicates are harmless, conflicting duplicates restart collection.
+- **Determinism where it matters:** layout constants, QR sizes and envelope
+  bytes are fixed and covered by tests; the nonce is the only random input.
+
+## Storage
+
+| Key | Store | Content |
+|---|---|---|
+| `schlusselbild.mrl.key.v1` | `localStorage` | base64 of the 32-byte AES-256 key (created on first run, recoverable via *Copy key (hex)*) |
+| `schlusselbild.mrl.settings` | `localStorage` | `{textScale, colorblindSafe, reduceMotion, cameraDeviceId, scanSensitivity}` |
+
+If storage is unavailable (private mode / quota), the key and settings live for
+the session only. The server never sees either value.
+
+## Archived architecture
+
+The native Quest port (v0.7.0) and its original architecture documentation,
+decision log D1–D21, UI design and knowledge graph are preserved under
+[`legacy/quest-unity/docs/`](../legacy/quest-unity/docs/).

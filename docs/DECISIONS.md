@@ -1,202 +1,144 @@
-# Decision log
+# Decision log — Mixed Reality Link edition
 
-Every significant decision for Schlüsselbild, with the reason and the consequence.
-Format: **Decision — Reason — Consequence.** Newest sections are appended; the
-`rules.md` ledger records the version each change shipped in.
+Decisions **D1–D21** belong to the native Quest port and are archived unchanged
+in [`legacy/quest-unity/docs/DECISIONS.md`](../legacy/quest-unity/docs/DECISIONS.md).
+The format stays the same: **Decision — Reason — Consequence.** New decisions
+are appended and the `rules.md` ledger records the version each shipped in.
 
-## D1 — Target runtime: Unity 6 + Meta XR SDK
+## D22 — Retarget runtime to Mixed Reality Link (desktop web app on the PC)
 
-- **Decision:** Build the Quest 3 app as a native Unity 6 (6000.6.2f1) project using the
-  Meta XR SDK.
-- **Reason:** Reading QR codes through the headset requires the forward RGB **Passthrough
-  Camera API**, which is only exposed to native apps (Unity/Unreal/native), not WebXR.
-  Unity + Meta XR is the best-supported path and the SDK was already available.
-- **Consequence:** We need the full Android build toolchain (SDK/NDK/OpenJDK) and cannot
-  iterate in a browser. This ruled out WebXR (fast to deploy but no camera access) and
-  Godot (weaker Meta camera support).
+- **Decision:** Replace the native Quest 3 Android app as the primary target with
+  a static web app that runs in Edge/Chrome on the Windows 11 PC and is shown on
+  a Mixed Reality Link virtual monitor. The Unity project moves verbatim to
+  `legacy/quest-unity/`.
+- **Reason:** Since MRL PC app `26.9105.9070.0`, Windows sees the Quest 3
+  passthrough camera as an ordinary webcam (`Mixed Reality Link Passthrough`).
+  Anything that can open a webcam — a browser, Blender, Unity, a native app —
+  can therefore use the headset camera, with no APK, ADB, Android toolchain or
+  headset install. MRL is the lowest-friction path to "look at the page in the
+  headset, read the secret on your screen".
+- **Consequence:** Architecture break → major version `1.0.0`. The headset now
+  shows the app on a spatial virtual monitor instead of a world-space canvas
+  (see D23); the Unity port is kept for the world-anchored variant and can be
+  reopened from `legacy/quest-unity/`.
 
-## D2 — Scope: full encode + passthrough scan + overlay
+## D23 — Accept the 2D camera stream: overlay lives on the virtual monitor
 
-- **Decision:** Both directions in-headset — type a secret and compose the QR page, and
-  scan a real page through passthrough and decrypt it.
-- **Reason:** The whole point of the original project is the unreadable-artifact loop; a
-  scan-only viewer would drop half of it.
-- **Consequence:** More surface to build (keyboard, page composition, capture, decode).
+- **Decision:** Do not attempt to pin the plaintext to the physical page in 3D.
+  The plaintext appears on the MRL virtual monitor while the page stays visible
+  in headset passthrough around it.
+- **Reason:** MRL exposes the passthrough camera to Windows as a plain 2D video
+  feed with no pose, intrinsics or depth. Any "AR anchoring" would be fake
+  math. Honest 2D reveal is robust and works everywhere.
+- **Consequence:** Documented prominently in-app (Help) and in
+  `docs/MIXED-REALITY-LINK.md`. Revisit if MRL ever exposes camera pose or a
+  camera-access API with tracking.
 
-## D3 — Byte-for-byte compatibility with the Python oracle
+## D24 — Browser stack: vanilla ES modules, vendored WASM decoder, zero build
 
-- **Decision:** Keep the exact wire format: AES-256-GCM blob `nonce(12)‖tag(16)‖ciphertext`,
-  QR envelope `[index:1][total:1][len:2 BE][chunk]`, 256-byte chunks, ECC-H, page margins
-  48 / gap 36 / 3 columns.
-- **Reason:** Preserves all prior work, lets the proven Python implementation act as a test
-  oracle, and makes cross-platform pages meaningful.
-- **Consequence:** The C# layers must not "improve" the format. Verified both directions
-  (see `TESTING.md`).
+- **Decision:** Ship plain HTML/CSS/ES modules with no bundler or framework.
+  Vendor `zxing-wasm` 3.1.9 (reader build, 0.9 MB wasm) and `qrcode-generator`
+  2.0.4 ESM under `app/vendor/`.
+- **Reason:** No toolchain to install or keep current; the whole app is
+  diff-friendly text; `zxing-wasm` returns exact raw payload bytes (`result.bytes`)
+  for multiple symbols per frame at native speed, and `qrcode-generator`'s byte
+  mode maps characters with `& 0xff` so arbitrary ciphertext survives.
+  Vendoring keeps the app fully offline — MRL sessions may have no network.
+- **Consequence:** `app/vendor/` is committed (~1 MB). Refreshing dependencies
+  is `node scripts/install-deps.mjs && node scripts/vendor.mjs`.
 
-## D4 — Repository layout: Unity at root, Python under `legacy/python/`
+## D25 — Local static server for a secure context
 
-- **Decision:** The Unity project lives at the repository root; the original Kitsune code is
-  kept verbatim under `legacy/python/`.
-- **Reason:** A Unity project must be openable directly at its root. Keeping the Python next
-  to it gives one repository and a permanent, runnable oracle.
-- **Consequence:** `.gitignore` must exclude Unity's `Library/`, `Logs/`, `Builds/`,
-  `UserSettings/`, `.utmp/` and the key file.
+- **Decision:** Serve the app from `node server/server.mjs` on `127.0.0.1`
+  (default port 4173, next free port on conflict) and launch with `start.cmd`
+  (Windows, Edge app mode) / `start.sh`.
+- **Reason:** `getUserMedia` and WebCrypto require a secure context;
+  `http://localhost` qualifies, `file://` and LAN `http://` do not. A
+  zero-dependency Node server avoids Python versions and Windows firewall
+  prompts (loopback only).
+- **Consequence:** Node.js 18+ is the single prerequisite on the PC. The server
+  never serves dot-folders, `node_modules` or `legacy/`.
 
-## D5 — Key handling: import `key.bin` + hex entry
+## D26 — Key and settings storage: browser profile
 
-- **Decision:** Load a 32-byte key from `Application.persistentDataPath/key.bin`; allow the
-  user to type a 64-char hex (or base64) key in-headset.
-- **Reason:** Matches Kitsune's single-machine "local key is the trust boundary" model and
-  stays byte-compatible without inventing a key-exchange protocol.
-- **Consequence:** No key distribution; a page made on the PC needs the same key on the
-  headset. There is no multi-user story (out of scope, as in the MVP).
+- **Decision:** Store the 32-byte key (base64) and settings in
+  `localStorage`; generate a random key on first run; expose *Copy key (hex)*,
+  *Replace key…* (hex / base64 / base64url) and *New random key*.
+- **Reason:** `localStorage` is the desktop-web analogue of the Quest port's
+  `key.bin` in `persistentDataPath`; no filesystem permission prompt is needed.
+  Keeping the key out of any server round-trip preserves the local-key trust
+  model (D5).
+- **Consequence:** Clearing site data loses the key unless it was copied first;
+  documented in Settings and Help. Private windows keep the key for the session.
 
-## D6 — Crypto primitive: managed AES-256-GCM (`ManagedGcm`)
+## D27 — Sharpen the scan engine: cross-frame collection and profiled passes
 
-- **Decision:** Implement AES-256-GCM in pure C# (AES-CTR + GHASH) instead of using
-  `System.Security.Cryptography.AesGcm`.
-- **Reason:** `AesGcm` **compiles but throws `PlatformNotSupportedException` on Unity's Mono
-  runtime**, so EditMode tests and the Editor fail. The managed implementation is
-  IL2CPP-safe and has no dependency.
-- **Consequence:** We own ~150 lines of crypto, mitigated by known-answer tests against
-  NIST SP 800-38D vectors and 212/212 byte-identical interop checks against OpenSSL.
+- **Decision:** Accumulate QR envelopes **across frames** in a `ChunkCollector`
+  (order-independent; restart on page change or conflict), decode each frame
+  with a cheap profile first and escalate to the thorough profile only when
+  nothing was found or on scheduled frames, and return structured statuses
+  instead of throwing.
+- **Reason:** A 5-QR page never fits one passthrough frame at readable module
+  size; the old engine required all chunks in a single frame. Re-running the
+  expensive profile on every frame wastes the PC's time. A camera loop must
+  treat every bad read as a normal outcome.
+- **Consequence:** New statuses `collecting {have,total,missing}`; a complete
+  set is consumed after one decrypt attempt (success or `AUTH_FAILED`); a
+  foreign QR is reported as `NOT_AN_ENVELOPE` instead of a header error. Covered
+  by unit tests and by the E2E pan scenario (three QRs shown one at a time).
 
-## D7 — QR library: ZXing.Net (managed, netstandard2.0)
+## D28 — UI rebuilt as a responsive Soft Glass 2.0 "Aurora" web interface
 
-- **Decision:** Use the `netstandard2.0` build of ZXing.Net dropped into
-  `Assets/Plugins/ZXing/zxing.dll`, behind `IQrDecoder`/`IQrEncoder`.
-- **Reason:** Pure managed => works in Editor, Mono and IL2CPP with no native toolchain.
-  `IQrDecoder` isolates it so a native `zxing-cpp` backend can be swapped in later.
-- **Consequence:** Must force byte mode (ISO-8859-1 mapping) so arbitrary ciphertext bytes
-  survive; verified against the Python fixtures.
+- **Decision:** Keep the Soft Glass direction (navy, glass, violet accent,
+  rounded shapes) but rebuild it as a responsive DOM/CSS design: aurora
+  background, frosted cards with sheen, gradient primary buttons, top bar with
+  camera and key status pills, tab-like nav, and five screens plus Help and Key
+  dialogs.
+- **Reason:** A virtual monitor is a 16:10/16:9 desktop window read from a
+  headset at a metre or two; typography, contrast and a calm single-column
+  flow matter more than VR-specific widgets. DOM gives crisp text at any scale
+  and full keyboard/screen-reader support for free.
+- **Consequence:** VR-only settings (UI distance, seated mode, snap turn) and
+  the in-world keypad are removed; text size S/M/L, colour-blind-safe palette
+  and reduce-motion remain, plus camera and scan-sensitivity settings. The app
+  icon and hero emblem are a real 3D model rendered in Blender (D29).
 
-## D8 — Capture: MRUK `PassthroughCameraAccess`, throttled and downscaled
+## D29 — Blender for brand assets and concept key art
 
-- **Decision:** Use `Meta.XR.PassthroughCameraAccess.GetTexture()` (from the installed MRUK),
-  decode on every Nth frame, on a grayscale copy downscaled to a long edge of 900 px.
-- **Reason:** The passthrough camera is the only way to see a physical page. Downscaling and
-  throttling keep the frame budget healthy; zbar/ZXing cost scales with pixel count.
-- **Consequence:** The runtime asmdef references `meta.xr.mrutilitykit`. The API is
-  device-only, so scanning cannot be exercised in the Editor.
+- **Decision:** Model the Schlüsselbild emblem (glass tile + 3D key + ring) in
+  Blender with a scripted, headless pipeline (`blender/build_assets.py`):
+  Cycles renders become the app icon, favicon and home illustration; the model
+  is exported as GLB; a second scene renders the MRL reveal key art used in the
+  README. `.blend` sources and renders are committed.
+- **Reason:** A distinctive, ownable visual identity rendered reproducibly from
+  source instead of binary-only art; GLB makes the emblem reusable in Unity or
+  any MR tool; Blender's scripting keeps it reproducible in CI-like fashion.
+- **Consequence:** Regenerating assets needs Blender 4.5 LTS (optional — the
+  rendered PNGs are committed). See `blender/README.md`.
 
-## D9 — UI built from code with uGUI + TextMeshPro
+## D30 — Testing: DOM-free engine in Node, real browser with a fake webcam
 
-- **Decision:** Build the world-space UI entirely in C# (`UiFactory`/`UiBootstrap`) on a
-  world-space Canvas with uGUI + TMP, rather than authoring prefabs or using UI Toolkit or
-  the Interaction SDK prefabs.
-- **Reason:** Code-built UI is reproducible, diff-friendly, testable in EditMode, and avoids
-  fragile scene/prefab wiring. uGUI is the most robust world-space VR UI path.
-- **Consequence:** We implement interaction and theming ourselves (see D10, D12).
+- **Decision:** Unit-test the engine with `node:test` against Python-made
+  fixtures and an OpenSSL oracle; run a headless-Chrome E2E suite that plays Y4M
+  video of real QR pages into Chrome's fake webcam (`--use-file-for-fake-video-capture`),
+  including a panned 3-QR page, wrong-key INVALID, and image import. Drive
+  Chrome through a tiny built-in CDP client (Node 22 WebSocket) — no Puppeteer.
+- **Reason:** The engine is pure logic and should be provable without a
+  browser; the camera → decode → decrypt path deserves a real browser test as
+  close to the device as possible. A fake webcam makes the optical loop
+  deterministic on any Linux/Windows/macOS dev box.
+- **Consequence:** `npm test` (63 tests) and `npm run test:e2e` (18 steps +
+  screenshots) run without headset hardware. Still hardware-only: real MRL
+  passthrough quality and the actual `Mixed Reality Link Passthrough` device
+  label on a paired PC.
 
-## D10 — Input: Meta `OVRInputModule` + `OVRRaycaster`
+## D31 — Versioning continues in `rules.md`
 
-- **Decision:** Drive UI with the SDK's `OVRInputModule` (on the EventSystem) and
-  `OVRRaycaster` (on the Canvas), with per-hand ray lines and automatic hand selection.
-- **Reason:** The first version used a hand-rolled pointer that bypassed `EventSystem`,
-  which did not reliably fire buttons. The official Meta stack is what Meta's own samples
-  use and handles hover/press/click correctly.
-- **Consequence:** Removed `ControllerRayPointer` entirely. Trigger is
-  `OVRInput.Button.PrimaryIndexTrigger`. Confirming real button presses still requires a
-  device or the Meta XR Simulator.
-
-## D11 — Text entry: custom in-world keypad
-
-- **Decision:** A keypad built with the UI factory (A–Z, 0–9, symbols, space, backspace,
-  clear, 123/ABC toggle, 1024-char cap).
-- **Reason:** Self-contained, fully controllable for accessibility (large keys), and avoids
-  pulling in the Interaction SDK keyboard prefab.
-- **Consequence:** We maintain `Keypad`/`KeypadModel` ourselves; the model is unit-tested
-  without any scene.
-
-## D12 — Visual system: procedural rounded sprites
-
-- **Decision:** Generate rounded-rect **9-slice** sprites at runtime (`UiSprites`) rather
-  than shipping art. Cards/buttons get radii, a subtle 2 px border, and a soft drop shadow.
-- **Reason:** Delivers a "premium" look with zero external assets and keeps the whole visual
-  system in version-controlled code.
-- **Consequence:** Sprites are cached per radius; the palette, radii and spacing live in
-  `UiTheme` as a small design-token set (see `UI-DESIGN.md`).
-
-## D13 — Navigation: one screen at a time, `initialized` before first navigation
-
-- **Decision:** `AppController.Initialize` sets `initialized = true` **before** calling
-  `ShowHome()`.
-- **Reason:** `ShowHome()` early-returns when `!initialized`, so the original ordering meant
-  `HideAll()` never ran and **all five screens rendered stacked**. Found by running the app
-  and reading a screenshot.
-- **Consequence:** Only the active screen is visible; `Show()` does `HideAll()` then shows the
-  target. Regressions are guarded by keeping navigation logic simple.
-
-## D14 — Verification strategy: EditMode fixtures + Play mode + on-device
-
-- **Decision:** Three tiers — (1) EditMode tests including Python-generated fixtures,
-  (2) Play-mode smoke checks and screenshots through Unity MCP, (3) on-device APK.
-- **Reason:** The crypto/QR/page format can be proven deterministically off-device; the
-  optical and interaction paths genuinely need hardware.
-- **Consequence:** `TESTING.md` states exactly what is and is not proven. Device-only gaps
-  (real scanning, controller clicks) are called out rather than implied.
-
-## D15 — Versioning: `major.minor.bugs` ledger
-
-- **Decision:** `rules.md` is the source of truth; every committed update adds a row tagged
-  `major.minor.bugs` (major = breaking format/architecture, minor = feature, bugs = fix/polish).
-- **Reason:** The user's explicit requirement; the in-app `VersionInfo` mirrors the tag so a
-  build maps to a ledger entry.
-- **Consequence:** Each release also gets a matching git tag.
-
-## D16 — Android toolchain: use Unity's bundled SDK/NDK/OpenJDK
-
-- **Decision:** Install Android Build Support + SDK/NDK r27c + OpenJDK 17 and set the paths
-  from code via `UnityEditor.Android.AndroidExternalToolsSettings`.
-- **Reason:** The Meta SDK failed to compile without Android Build Support
-  (`AndroidExternalToolsSettings` missing), and Unity did not read the registry tool paths.
-  Setting them programmatically in the build method is deterministic.
-- **Consequence:** `DevTools.BuildAndroid` configures IL2CPP/ARM64/Linear/min API 32 and
-  produces `Builds/Schlusselbild.apk`.
-
-## D17 — Delegation policy for the `mcode` harness
-
-- **Decision:** Use the external `mcode` (DeepSeek V4.1 Flash) agent only when a task is
-  large, isolated in scope, cheaply verifiable, and genuinely parallel or too big for one
-  context; otherwise do the work inline. Ask before any large delegation.
-- **Reason:** Delegation kept the main context small and caught real issues (the `AesGcm`
-  Mono failure), but raised total token spend and incurred timeouts/coordination overhead.
-- **Consequence:** Bulk layers (crypto, QR/page, capture) were delegated; UI design and
-  fixes were done inline.
-
-## D18 — Do not commit large local installers
-
-- **Decision:** Ignore `/Meta/` and `*.msi` in `.gitignore`.
-- **Reason:** The Meta Quest Developer Hub and XR Simulator installers (200 MB and 279 MB)
-  exceeded GitHub's 100 MB limit and blocked a push.
-- **Consequence:** They stay local-only; install them manually when needed.
-
-## D19 — Meta XR Simulator for controller testing
-
-- **Decision:** Use the supplied Meta XR Simulator (and Quest Developer Hub) for
-  without-headset development.
-- **Reason:** Controller/hand interaction cannot be exercised by a mouse or by MCP; the
-  simulator is the intended local substitute.
-- **Consequence:** The MSI needs admin elevation to install; until then, interaction is
-  verified by code inspection only, not by an actual click.
-
-## D20 — Documentation and architecture graph
-
-- **Decision:** Keep a decision log (`DECISIONS.md`), architecture, UI design, build and
-  testing docs under `docs/`, and generate a knowledge graph of the codebase for the
-  architecture view.
-- **Reason:** The user asked for detailed docs recording every decision and reason, and for
-  graphify to be used where it adds value.
-- **Consequence:** Docs are versioned with the code; the graph is a generated artefact under
-  `docs/graph/`.
-
-## D21 — Soft Glass visual direction
-
-- **Decision:** Replace the flat dark theme with a "Soft Glass" look: navy gradient backdrop,
-  layered panels with a top sheen, softer/larger radii, deeper shadows, and a violet accent.
-- **Reason:** The previous UI looked cheap/plain; the user chose Soft Glass from three mocked
-  directions (sci-fi HUD, soft glass, warm editorial) as the most premium and headset-native.
-- **Consequence:** Real blur/shader glass is not used — UGUI `Image` cannot blur the scene
-  behind it cheaply on XR2, so sheen gradients and translucent-looking surfaces fake the
-  depth. Accent changes from blue `#4F9CFF` to violet `#7A65FF`; accessibility rules
-  (icon + word + colour, AA contrast, S/M/L text scale) are unchanged.
+- **Decision:** Keep the `major.minor.bugs` ledger. Retargeting to Mixed Reality
+  Link is the breaking architecture change → `1.0.0`; the engine sharpening, UI
+  rebuild and Blender brand assets ship inside that same retarget release.
+- **Reason:** Same rule as D15: one ledger, in-app version mirrored from
+  `app/js/version.js`, a git tag per release. One architecture change, one
+  major entry.
+- **Consequence:** Tag `1.0.0` marks the retarget; later engine/UI polish that
+  does not break the architecture bumps the minor or bugs field as usual.

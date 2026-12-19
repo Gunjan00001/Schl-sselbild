@@ -560,13 +560,14 @@ kbd {
 .viewport[data-state="found"] { border-color: color-mix(in srgb, var(--ok) 55%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 40%, transparent), 0 0 2.4rem -0.6rem color-mix(in srgb, var(--ok) 60%, transparent); }
 .viewport.is-dragover { border-color: var(--accent-2); box-shadow: 0 0 0 2px var(--accent-line), 0 0 2.4rem -0.4rem rgba(122, 101, 255, 0.8); }
 
-.scan-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
-.scan-controls .select-wrap { flex: 0 1 10.2rem; min-width: 6.8rem; }
-.scan-controls .select-wrap .select { width: 100%; }
-.scan-controls .btn { padding-left: 0.85rem; padding-right: 0.85rem; }
-.scan-controls .btn--primary { padding-left: 1.1rem; padding-right: 1.15rem; }
+.scan-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.scan-controls .select-wrap { flex: 0 1 11.5rem; min-width: 6rem; }
+.scan-controls .select-wrap .select { width: 100%; padding-left: 0.85rem; padding-right: 2rem; font-size: 0.88rem; }
+.scan-controls .select-wrap__chevron { right: 0.65rem; }
+.scan-controls .btn { padding-left: 0.78rem; padding-right: 0.78rem; font-size: 0.92rem; }
+.scan-controls .btn--primary { padding-left: 1.05rem; padding-right: 1.1rem; font-size: 0.95rem; }
 .scan-controls .btn--icon-ghost { padding: 0; }
-.scan-controls__spacer { flex: 1; min-width: 0.5rem; }
+.scan-controls__spacer { flex: 1 1 0; min-width: 0; }
 .scan-hintline { display: flex; align-items: center; gap: 0.5rem; font-size: 0.83rem; color: var(--faint); flex-wrap: wrap; }
 .scan-hintline .icon { flex: none; }
 
@@ -580,6 +581,7 @@ kbd {
 .source-block__label { font-size: 0.98rem; font-weight: 660; overflow-wrap: anywhere; }
 .source-block__help { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
 .source-block__help em { color: var(--text); font-style: normal; font-weight: 600; }
+.side-card__actions { display: flex; flex-direction: column; gap: 0.55rem; }
 .tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.85rem; }
 .tips li { position: relative; padding-left: 1.05rem; font-size: 0.9rem; color: var(--muted); line-height: 1.52; }
 .tips li::before { content: ""; position: absolute; left: 0; top: 0.55rem; width: 0.38rem; height: 0.38rem; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 0.5rem var(--accent); }

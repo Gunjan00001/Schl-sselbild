@@ -14,9 +14,9 @@ This is a college / proof-of-concept project, **not** a production security prod
 
 ## Status
 
-**1.0.1** — retargeted from a native Quest APK to a Mixed Reality Link desktop
+**1.0.3** — retargeted from a native Quest APK to a Mixed Reality Link desktop
 app, with a sharpened scan engine, a rebuilt Soft Glass UI and Blender-made
-brand assets. Verified by **66 unit tests** and an **18-step headless-Chrome
+brand assets. Verified by **66 unit tests** and a **19-step headless-Chrome
 end-to-end suite** that plays real QR pages into a fake webcam.
 
 | | |
@@ -94,7 +94,7 @@ tests.
 
 ## What changed from the native Quest port
 
-| | Quest port (`legacy/quest-unity`, v0.7.0) | Mixed Reality Link edition (v1.0.1) |
+| | Quest port (`legacy/quest-unity`, v0.7.0) | Mixed Reality Link edition (v1.0.3) |
 |---|---|---|
 | Runtime | Unity 6 + Meta XR SDK, ARM64 APK on Quest | Static web app in Edge/Chrome on the Windows PC; shown via MRL virtual monitor |
 | Camera | `Meta.XR.PassthroughCameraAccess` in-headset | `getUserMedia` on the MRL Passthrough webcam, preferred automatically by label |
@@ -120,7 +120,7 @@ Schl-sselbild/
 ├── start.cmd / start.sh        # one-click launch (opens Edge app mode on Windows)
 ├── tests/
 │   ├── unit/                   # 66 node:test tests (engine, camera selection, settings, keystore)
-│   ├── e2e/                    # 18-step headless-Chrome suite with fake webcam video (Y4M)
+│   ├── e2e/                    # 19-step headless-Chrome suite with fake webcam video (Y4M)
 │   ├── oracle/gcm_oracle.py    # independent Python/OpenSSL AES-GCM oracle
 │   └── fixtures/               # Python-made pages + oracle vectors
 ├── blender/                    # build_assets.py, .blend sources, emblem .glb, Cycles renders
@@ -149,9 +149,10 @@ settings (medium / large type), key dialog, help, imported-image decode.
 - **Ctrl+Enter** in Create encrypts and previews.
 - **Ctrl+V** on Scan pastes an image from the clipboard; files can be dropped
   onto the camera preview.
-- The camera selector defaults to *System default* and resolves to the
+- The camera selector defaults to *Auto (best camera)* and resolves to the
   highest-priority device — `Mixed Reality Link Passthrough` wins over other
-  Mixed Reality Link cameras (avatar), generic passthrough names and webcams.
+  Mixed Reality Link cameras (avatar), generic passthrough names and webcams
+  (marked with ★ in the list).
 
 ## Accessibility
 
@@ -170,7 +171,7 @@ settings (medium / large type), key dialog, help, imported-image decode.
 
 ```bash
 npm test          # or: node --test tests/unit/*.test.mjs     → 66/66
-npm run test:e2e  # or: node tests/e2e/e2e.mjs                → 18/18 + screenshots
+npm run test:e2e  # or: node tests/e2e/e2e.mjs                → 19/19 + screenshots
 ```
 
 - Unit tests run in Node 22 with no browser: WebCrypto vectors (incl. live

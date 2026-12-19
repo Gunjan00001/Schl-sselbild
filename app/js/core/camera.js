@@ -160,6 +160,9 @@ export class CameraSession {
     this.stream = null;
     this.videoElement = null;
     this.track = null;
+    // Once a probe or a capture succeeded we know permission is granted, so
+    // later camera opens can skip the throwaway permission getUserMedia().
+    this.permissionGranted = false;
   }
 
   get supported() {
@@ -176,6 +179,7 @@ export class CameraSession {
     try {
       const stream = await this.mediaDevices.getUserMedia({ video: true, audio: false });
       for (const track of stream.getTracks()) track.stop();
+      this.permissionGranted = true;
     } catch (error) {
       throw this._error(error);
     }
@@ -216,6 +220,7 @@ export class CameraSession {
     this.stream = stream;
     this.track = stream.getVideoTracks()[0] || null;
     this.videoElement = videoElement || null;
+    this.permissionGranted = true;
     if (videoElement) {
       videoElement.srcObject = stream;
       videoElement.muted = true;

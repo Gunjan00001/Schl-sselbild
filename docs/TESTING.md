@@ -5,7 +5,7 @@ deterministically, and the hardware-only gaps are stated plainly.
 
 ```bash
 npm test            # node --test tests/unit/*.test.mjs   → 66 tests
-npm run test:e2e    # node tests/e2e/e2e.mjs              → 18 steps + screenshots
+npm run test:e2e    # node tests/e2e/e2e.mjs              → 19 steps + screenshots
 ```
 
 Requirements: Node 22+ (built-in `node:test`, `WebSocket`, `fetch`), Google
@@ -50,7 +50,7 @@ oracle live for two-way interop.
   installable on every dev box); the legacy Unity port's interop test remains
   the reference for that direction.
 
-## End-to-end suite — 18 steps (`tests/e2e/e2e.mjs`)
+## End-to-end suite — 19 steps (`tests/e2e/e2e.mjs`)
 
 Drives the real `index.html` in headless Google Chrome via a small built-in
 CDP client (`tests/e2e/cdp.mjs`, Node 22 WebSocket — no Puppeteer). Chrome runs
@@ -66,7 +66,7 @@ against synthetic camera video. Videos are generated per run from QR pages
 | `pan-page.y4m` | A freshly composed 3-QR page (`"A" × 740`, equal tiles) shown **one QR at a time**, 24 frames each, looping — the fake camera "pans" across the page |
 | `blurry-page.y4m` | The Short page shrunk to 96 px and blown back up, so no decoder can lock on — used for the plain SCANNING state and screenshots |
 
-### Scenario A — walkthrough + live camera scan (13 steps)
+### Scenario A — walkthrough + live camera scan (14 steps)
 
 1. Boots on Home with the fixture key loaded; fingerprint pill formatted.
 2. Help dialog opens with the MRL guide; `Esc` closes it.
@@ -77,21 +77,22 @@ against synthetic camera video. Videos are generated per run from QR pages
 7. Key dialog rejects invalid text with an inline error, then loads the fixture key from grouped hex.
 8. Settings: text size L scales root font size; colour-blind toggle flips `--ok` to `#58a6ff`; sensitivity switches; all persist across a reload; restored to defaults.
 9. **Scan (fake camera, valid page):** Start scanning → scanning state → **Decoded via Live camera** with `secret_short.txt`; scanning stops.
-10. **Wrong key (reload with flipped key):** camera decodes the complete page → chip `INVALID — AUTH FAILED`, banner "Wrong key, or the page was altered", scanning continues on the Scan screen; Stop resets.
-11. **Import image:** `page_multi.png` through the hidden file input → Decoded, exact 584-char secret, `3 QR chunks authenticated`, source "Imported image".
-12. Importing a synthetic blank PNG → `NO QR FOUND` banner, stays on Scan.
-13. Zero console errors / uncaught exceptions across the whole walkthrough.
+10. **Return to Scan after a decode:** Decoded → Home → Scan shows the clean idle state — viewport `idle`, chip `READY`, hidden progress bar and banner, `Chunks 0 / 0`, placeholder visible (regression guard for the leftover 100% bar found in the resolution simulation, D33).
+11. **Wrong key (reload with flipped key):** camera decodes the complete page → chip `INVALID — AUTH FAILED`, banner "Wrong key, or the page was altered", scanning continues on the Scan screen; Stop resets.
+12. **Import image:** `page_multi.png` through the hidden file input → Decoded, exact 584-char secret, `3 QR chunks authenticated`, source "Imported image".
+13. Importing a synthetic blank PNG → `NO QR FOUND` banner, stays on Scan.
+14. Zero console errors / uncaught exceptions across the whole walkthrough.
 
 ### Scenario B — cross-frame chunk collection (2 steps)
 
-14. With `pan-page.y4m`: reaching `collecting` state (progress bar visible, `COLLECTING CHUNKS` banner, `Chunks 1/3` or `2/3`) → then **Decoded** with the full 740-char secret, `3 QR chunks authenticated`, source `camera`. This is the end-to-end proof of the sharpened engine: no single frame ever contains the whole page.
-15. Zero console errors.
+15. With `pan-page.y4m`: reaching `collecting` state (progress bar visible, `COLLECTING CHUNKS` banner, `Chunks 1/3` or `2/3`) → then **Decoded** with the full 740-char secret, `3 QR chunks authenticated`, source `camera`. This is the end-to-end proof of the sharpened engine: no single frame ever contains the whole page.
+16. Zero console errors.
 
 ### Scenario C — scanning state with an undecodable page (3 steps)
 
-16. Idle viewport shows the camera-off placeholder (`14-scan-idle.png`).
-17. Start scanning against `blurry-page.y4m`: viewport state `scanning`, chip `SCANNING…`, rolling fps and ms stats non-zero, banner present, stays on Scan (`04-scan-live.png`); `Esc` stops scanning.
-18. Zero console errors.
+17. Idle viewport shows the camera-off placeholder (`14-scan-idle.png`).
+18. Start scanning against `blurry-page.y4m`: viewport state `scanning`, chip `SCANNING…`, rolling fps and ms stats non-zero, banner present, stays on Scan (`04-scan-live.png`); `Esc` stops scanning.
+19. Zero console errors.
 
 The suite writes `docs/screenshots/01-…14-….png` as it runs (toasts cleared
 before each capture).
@@ -105,7 +106,7 @@ before each capture).
 | Camera → decode → decrypt → Decoded screen | E2E with fake webcam Y4M video |
 | Still images union detections across decode profiles | Unit test with partial decoders; E2E import step |
 | Multi-QR page collected across frames | E2E Scenario B + unit tests |
-| Wrong key / tampered page → INVALID, no plaintext | Unit tests + E2E Scenario A step 10 |
+| Wrong key / tampered page → INVALID, no plaintext | Unit tests + E2E Scenario A step 11 |
 | Camera preference logic for `Mixed Reality Link Passthrough` | Unit tests (`pickCameraDevice`, scoring) |
 | Settings/key persistence, accessibility attributes, dialogs | E2E Scenario A + unit tests |
 
@@ -116,5 +117,5 @@ before each capture).
 | Optical robustness in a real room (glare, distance, page size in frame) | The fake camera video is clean; the Python oracle's `gate_page.py` remains the degradation study for the QR format |
 | Readability and comfort of the UI at MRL's virtual-monitor distance | Subjective; the S/M/L type scale and 16:10 layout are designed for it |
 
-When reporting results, quote them as: **66/66 unit tests, 18/18 E2E steps;
+When reporting results, quote them as: **66/66 unit tests, 19/19 E2E steps;
 real MRL passthrough still to be confirmed on a paired Quest 3.**

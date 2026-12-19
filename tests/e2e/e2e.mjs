@@ -114,6 +114,30 @@ const initScript = (b64) => `
     }
   } catch (e) {}
 `;
+async function startScanningOrExplain(page, label = "scanning started", timeout = 15000) {
+  // A clean fake-camera page can decode in ~100 ms, so "decoded" is a valid
+  // outcome of clicking Start scanning even if a poll never sees scanning=true.
+  const startedOrDone =
+    "window.__schluesselbild.scanning === true || window.__schluesselbild.screen === 'decoded' || /CAMERA ERROR/.test(document.getElementById('scan-banner').textContent)";
+  try {
+    await page.waitFor(startedOrDone, { label, timeout, interval: 40 });
+  } catch (error) {
+    const diag = await page.evaluate(`({
+      screen: window.__schluesselbild.screen,
+      scanning: window.__schluesselbild.scanning,
+      banner: (document.getElementById("scan-banner") || {}).textContent || "",
+      chip: (document.getElementById("scan-chip-text") || {}).textContent || "",
+      ph: (document.getElementById("scan-ph-text") || {}).textContent || "",
+      state: (document.getElementById("scan-viewport") || { dataset: {} }).dataset.state || "",
+    })`);
+    throw new Error(`${error.message}\n       diagnostics: ${JSON.stringify(diag)}\n       console: ${JSON.stringify(page.consoleErrors.slice(-4))}`);
+  }
+  const banner = await page.evaluate("(document.getElementById('scan-banner') || {}).textContent || ''");
+  if (/CAMERA ERROR/.test(banner)) {
+    throw new Error(`camera failed to start: ${banner}\n       console: ${JSON.stringify(page.consoleErrors.slice(-4))}`);
+  }
+}
+
 const shot = async (page, name) => {
   // Documentation screenshots should not carry transient toasts from earlier steps.
   await page.evaluate("(() => { const t = document.getElementById('toast-root'); if (t) t.innerHTML = ''; })()");
@@ -267,10 +291,15 @@ async function scenarioA(videos) {
       await page.click("#home-scan-btn");
       await page.waitFor("window.__schluesselbild.screen === 'scan'");
       await page.click("#scan-toggle-btn");
-      await page.waitFor("window.__schluesselbild.scanning === true", { label: "scanning started" });
-      await page.waitFor("document.getElementById('scan-viewport').dataset.state === 'scanning' || document.getElementById('scan-viewport').dataset.state === 'collecting' || document.getElementById('scan-viewport').dataset.state === 'found'", { label: "viewport live" });
-      await sleep(350);
-      await shot(page, "04-scan-live.png");
+      await startScanningOrExplain(page);
+      // May already have jumped to Decoded (fast page) — both are fine here;
+      // the live SCANNING state is captured separately in Scenario C.
+      assert(
+        await page.evaluate("window.__schluesselbild.screen === 'decoded' || ['scanning','collecting','found'].includes(document.getElementById('scan-viewport').dataset.state)"),
+        "viewport should be live or already decoded",
+      );
+      await sleep(150);
+      if (await page.evaluate("window.__schluesselbild.screen === 'scan'")) await shot(page, "04-scan-live.png");
       const sourceText = await text(page, "#scan-source-text");
       assert(sourceText.length > 2 && sourceText !== "No camera", `camera source label: ${sourceText}`);
       await page.waitFor("window.__schluesselbild.screen === 'decoded'", { label: "decoded via camera", timeout: 30000 });
@@ -281,6 +310,35 @@ async function scenarioA(videos) {
       await shot(page, "05-decoded-camera.png");
     });
 
+    await step("Scan: returning to Scan after a decode shows a clean idle state (no leftover progress bar)", async () => {
+      await page.click("#decoded-home-btn");
+      await page.waitFor("window.__schluesselbild.screen === 'home'", { label: "home" });
+      await page.click("#home-scan-btn");
+      await page.waitFor("window.__schluesselbild.screen === 'scan'", { label: "scan screen" });
+      // Let the 300 ms placeholder fade-in finish (robust under load).
+      await page.waitFor(
+        "document.getElementById('scan-viewport').dataset.state === 'idle' && getComputedStyle(document.getElementById('scan-placeholder')).opacity === '1'",
+        { label: "idle placeholder faded in", timeout: 4000 },
+      );
+      const info = await page.evaluate(`({
+        state: document.getElementById("scan-viewport").dataset.state,
+        chip: document.getElementById("scan-chip-text").textContent,
+        progressHidden: document.getElementById("scan-progress").hidden,
+        progressWidth: document.getElementById("scan-progress-fill").style.width,
+        bannerHidden: document.getElementById("scan-banner").hidden,
+        chunks: document.getElementById("scan-stat-chunks").textContent,
+        placeholderVisible: !document.getElementById("scan-placeholder").hidden && getComputedStyle(document.getElementById("scan-placeholder")).opacity !== "0",
+        scanning: window.__schluesselbild.scanning,
+      })`);
+      assert(info.state === "idle", `viewport should be idle, got ${info.state}`);
+      assert(info.chip === "READY", `chip should read READY, got ${info.chip}`);
+      assert(info.progressHidden === true, "progress bar must be hidden in the idle state");
+      assert(info.bannerHidden === true, "banner must be hidden in the idle state");
+      assert(info.chunks === "Chunks 0 / 0", `chunks stat must reset, got ${info.chunks}`);
+      assert(info.placeholderVisible === true, "camera-off placeholder must be visible");
+      assert(info.scanning === false, "must not be scanning");
+    });
+
     await step("Scan: wrong key shows INVALID (icon ×) and keeps scanning", async () => {
       await page.evaluate(`localStorage.setItem(${JSON.stringify(KEY_STORAGE)}, ${JSON.stringify(wrongKeyB64)})`);
       await page.reload();
@@ -289,7 +347,7 @@ async function scenarioA(videos) {
       await page.click("#home-scan-btn");
       await page.waitFor("window.__schluesselbild.screen === 'scan'");
       await page.click("#scan-toggle-btn");
-      await page.waitFor("window.__schluesselbild.scanning === true", { label: "scanning started" });
+      await startScanningOrExplain(page);
       await page.waitFor("document.getElementById('scan-chip-text').textContent.includes('INVALID')", { label: "INVALID chip", timeout: 25000 });
       const chip = await text(page, "#scan-chip-text");
       const banner = await text(page, "#scan-banner");
@@ -366,7 +424,7 @@ async function scenarioB(videos) {
       await page.click("#home-scan-btn");
       await page.waitFor("window.__schluesselbild.screen === 'scan'");
       await page.click("#scan-toggle-btn");
-      await page.waitFor("window.__schluesselbild.scanning === true", { label: "scanning started" });
+      await startScanningOrExplain(page);
       await page.waitFor("document.getElementById('scan-viewport').dataset.state === 'collecting'", { label: "collecting state reached", timeout: 20000 });
       assert(await visible(page, "#scan-progress"), "chunk progress bar visible");
       const bannerText = await text(page, "#scan-banner");
@@ -414,7 +472,7 @@ async function scenarioC(videos) {
 
     await step("live scanning shows preview, brackets, stats and SCANNING status without decoding a blurry page", async () => {
       await page.click("#scan-toggle-btn");
-      await page.waitFor("window.__schluesselbild.scanning === true", { label: "scanning started" });
+      await startScanningOrExplain(page);
       await sleep(1300);
       const viewState = await page.evaluate("document.getElementById('scan-viewport').dataset.state");
       assert(viewState === "scanning", `expected scanning state, got ${viewState}`);

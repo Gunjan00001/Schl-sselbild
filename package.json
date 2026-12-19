@@ -1,6 +1,6 @@
 {
   "name": "schluesselbild-mrl",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "private": true,
   "description": "Schlüsselbild for Mixed Reality Link — encrypted QR pages, recovered through the Quest 3 passthrough camera on a Windows 11 virtual monitor.",
   "type": "module",

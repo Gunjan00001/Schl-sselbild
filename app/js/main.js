@@ -156,7 +156,9 @@ async function refreshCameras({ requestPermission = true, silent = false } = {})
     return [];
   }
   try {
-    if (requestPermission) await cameraSession.requestPermission();
+    // The permission probe opens and closes a throwaway stream; only do it
+    // when permission is not known to be granted yet (fewer races, faster start).
+    if (requestPermission && !cameraSession.permissionGranted) await cameraSession.requestPermission();
     const devices = await cameraSession.listDevices();
     state.camera.devices = devices;
     state.camera.checked = true;
@@ -233,7 +235,7 @@ function updateCameraUI() {
   }
 
   // Selects (Scan + Settings)
-  const options = [`<option value="">System default${info.deviceId ? ` · ${escapeHtml(info.label)}` : ""}</option>`]
+  const options = [`<option value="">Auto (best camera)</option>`]
     .concat(devices.map((d) => {
       const described = describeCameraDevice(d);
       const prefix = described.isPassthrough ? "★ " : "";
@@ -433,7 +435,7 @@ async function startScanning() {
   setViewportState("scanning");
   setChip("scan", "OPENING CAMERA…");
   try {
-    const active = await cameraSession.start(selectedCameraDevice() ? deviceId : state.camera.selectedId, el("scan-video"));
+    const active = await openCameraWithRetry(selectedCameraDevice() ? deviceId : state.camera.selectedId);
     state.scanning = true;
     state.camera.activeLabel = friendlyCameraLabel(active.label) || friendlyCameraLabel(device && device.label) || "Camera";
     scanner.reset();
@@ -458,6 +460,24 @@ async function startScanning() {
   }
 }
 
+/**
+ * Open the camera, retrying once after a short pause. Cameras (and Chrome's
+ * fake capture device) occasionally need a moment to be released after a
+ * permission probe or a previous session, reporting NotReadableError/"busy".
+ */
+async function openCameraWithRetry(deviceId) {
+  try {
+    return await cameraSession.start(deviceId, el("scan-video"));
+  } catch (firstError) {
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    try {
+      return await cameraSession.start(deviceId, el("scan-video"));
+    } catch (secondError) {
+      throw secondError || firstError;
+    }
+  }
+}
+
 function stopScanning({ silent = false } = {}) {
   clearTimeout(state.invalidTimer);
   if (scanLoop) scanLoop.stop();
@@ -467,12 +487,12 @@ function stopScanning({ silent = false } = {}) {
   updateScanToggle();
   updateCameraUI();
   updateStats({ fps: 0, emaMs: 0 });
+  setProgress(0, 0); // never leave a finished run's bar behind, even on a silent stop
   el("scan-stat-chunks").textContent = "Chunks 0 / 0";
   if (scanner) scanner.reset();
   if (!silent) {
     setViewportState("idle");
     setChip("idle", "READY");
-    setProgress(0, 0);
     hideScanBanner();
     el("scan-ph-title").textContent = SCAN_PLACEHOLDER_DEFAULT.title;
     el("scan-ph-text").textContent = SCAN_PLACEHOLDER_DEFAULT.text;
@@ -481,8 +501,16 @@ function stopScanning({ silent = false } = {}) {
 
 function onScanEnter() {
   if (!state.scanning) {
+    // Returning after a finished scan (Decoded → Scan another / Home → Scan):
+    // present a clean "camera is off" state, never the previous run's chips,
+    // banner or progress bar.
     setViewportState("idle");
     setChip("idle", "READY");
+    setProgress(0, 0);
+    hideScanBanner();
+    el("scan-stat-chunks").textContent = "Chunks 0 / 0";
+    el("scan-ph-title").textContent = SCAN_PLACEHOLDER_DEFAULT.title;
+    el("scan-ph-text").textContent = SCAN_PLACEHOLDER_DEFAULT.text;
   }
   refreshCameras({ requestPermission: false, silent: true });
 }

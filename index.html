@@ -309,10 +309,6 @@
                 <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
                 Import image
               </button>
-              <button class="btn btn--ghost" id="scan-demo-btn" type="button" title="Compose a demo page and scan it in memory — no camera needed">
-                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5M15 9h.01"/></svg>
-                Demo page
-              </button>
             </div>
 
             <div class="banner" id="scan-banner" role="status" hidden></div>
@@ -333,10 +329,16 @@
                 <strong class="source-block__label" id="scan-source-label">No camera selected</strong>
                 <p class="source-block__help" id="scan-source-help">Mixed Reality Link exposes the Quest&nbsp;3 passthrough camera to Windows as <em>Mixed Reality Link Passthrough</em>. The app prefers it automatically.</p>
               </div>
-              <button class="btn btn--soft btn--block" id="scan-check-btn" type="button">
-                <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 4.5v6h-6M2 19.5v-6h6"/><path d="M4.2 9.2a8.5 8.5 0 0 1 14-3.4L22 10.2M2 13.8l3.8 4.4a8.5 8.5 0 0 0 14-3.4"/></svg>
-                Detect cameras
-              </button>
+              <div class="side-card__actions">
+                <button class="btn btn--soft btn--block" id="scan-check-btn" type="button">
+                  <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 4.5v6h-6M2 19.5v-6h6"/><path d="M4.2 9.2a8.5 8.5 0 0 1 14-3.4L22 10.2M2 13.8l3.8 4.4a8.5 8.5 0 0 0 14-3.4"/></svg>
+                  Detect cameras
+                </button>
+                <button class="btn btn--ghost btn--block" id="scan-demo-btn" type="button" title="Compose a demo page and scan it in memory — no camera needed">
+                  <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5M15 9h.01"/></svg>
+                  Demo page — no camera needed
+                </button>
+              </div>
             </div>
             <div class="card side-card">
               <h3 class="mini-title">
@@ -467,7 +469,7 @@
               About
             </h3>
             <dl class="about-list">
-              <div><dt>Version</dt><dd id="about-version">1.0.1</dd></div>
+              <div><dt>Version</dt><dd id="about-version">1.0.3</dd></div>
               <div><dt>Target</dt><dd>Windows 11 · Mixed Reality Link · Meta Quest 3 / 3S</dd></div>
               <div><dt>Wire format</dt><dd><code>nonce(12)‖tag(16)‖ciphertext</code> · envelope <code>[idx][total][len:2BE][chunk]</code> · 256 B chunks · ECC-H</dd></div>
               <div><dt>Engine</dt><dd>WebCrypto AES-256-GCM · zxing-wasm reader · cross-frame chunk collector</dd></div>
@@ -479,7 +481,7 @@
     </main>
 
     <footer class="footer">
-      <span>Schlüsselbild <span id="footer-version">1.0.1</span></span>
+      <span>Schlüsselbild <span id="footer-version">1.0.3</span></span>
       <span class="footer__sep">·</span>
       <span>Wire format v1</span>
       <span class="footer__sep">·</span>

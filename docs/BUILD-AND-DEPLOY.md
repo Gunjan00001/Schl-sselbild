@@ -70,7 +70,7 @@ node scripts/install-deps.mjs   # fetch zxing-wasm, qrcode-generator, pngjs tarb
 node scripts/vendor.mjs         # copy browser files into app/vendor/ (committed; only needed when updating)
 npm start                       # node server/server.mjs
 npm test                        # 66 unit tests
-npm run test:e2e                # 18-step headless-Chrome E2E + docs/screenshots
+npm run test:e2e                # 19-step headless-Chrome E2E + docs/screenshots
 ```
 
 The committed repo runs without running any of the install scripts — they only

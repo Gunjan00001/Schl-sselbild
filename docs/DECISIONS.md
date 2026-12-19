@@ -159,3 +159,20 @@ are appended and the `rules.md` ledger records the version each shipped in.
   the status is unchanged is wasted work and can flicker.
 - **Consequence:** No wire-format change. New unit tests cover the union and
   the edge cap (unit total 63 → 66); E2E stays 18/18. Version `1.0.1`.
+
+## D33 — Simulation-found UI fixes: idle Scan state and the control row (1.0.3)
+
+- **Decision:** Entering the Scan screen when not scanning always resets the
+  viewport to idle (chip `READY`, placeholder text, hidden progress bar, hidden
+  banner, `Chunks 0 / 0`), and a silent stop clears the progress bar too. The
+  scan control row's camera select shrinks (flex-basis 9rem, min 6rem) and the
+  spacer can collapse so the controls fit one row down to ~1280 px wide.
+- **Reason:** A 1280×800 / 1920×1080 simulation run exposed that returning to
+  Scan after a successful decode showed the finished run's full violet progress
+  bar in the idle state, and that "Demo page" wrapped to a second row at
+  1280 px. Neither is caught by the functional E2E steps.
+- **Consequence:** No engine or wire-format change; a new E2E regression step
+  checks the clean idle state (E2E 18 → 19 steps) and screenshots are
+  regenerated. A resolution pass over 1920×1080, 1600×1000,
+  1366×768, 1280×800 and 1024×768 on all five screens reports no horizontal
+  overflow and no clipped controls.

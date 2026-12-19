@@ -170,9 +170,11 @@ test("CameraSession lists, starts and stops through an injected mediaDevices", a
   assert.equal(list.length, 3, "audio devices are filtered out");
   assert.equal(list[2].label, "Mixed Reality Link Passthrough");
 
+  assert.equal(session.permissionGranted, false, "permission not known granted before the probe");
   await session.requestPermission();
   assert.deepEqual(calls[0], { video: true, audio: false });
   assert.deepEqual(stopped, ["track"]);
+  assert.equal(session.permissionGranted, true, "successful probe records the granted permission");
 
   const info = await session.start("mrl-pass", null);
   assert.equal(info.label, "Mixed Reality Link Passthrough");

@@ -85,17 +85,24 @@ export class FrameScanner {
 
   /**
    * Process one RGBA frame.
+   *
+   * Live frames call this with one profile (or a short list) and stop at the
+   * first profile that sees any QR. Still images (imported PNGs, demo pages,
+   * self-tests) pass `mergeProfiles: true`: every profile is run and the
+   * envelopes they find are UNIONED, so a QR that only the thorough pass can
+   * read still completes a page whose other QRs the balanced pass already saw.
+   *
    * @param {{width:number,height:number,data:Uint8ClampedArray}} imageData
-   * @param {{profiles?: string[]}} [options] profiles to try in order (default ["quick"])
+   * @param {{profiles?: string[], mergeProfiles?: boolean}} [options]
    * @returns {Promise<object>} structured scan result — never throws for bad pages
    */
-  async processFrame(imageData, { profiles = ["quick"] } = {}) {
+  async processFrame(imageData, { profiles = ["quick"], mergeProfiles = false } = {}) {
     const started = now();
     const collector = this.collector;
     this.framesProcessed++;
 
-    let envelopes = [];
-    let malformed = [];
+    const envelopes = [];
+    const malformed = [];
     let stray = 0;
     let usedProfile = null;
     const tried = [];
@@ -105,8 +112,17 @@ export class FrameScanner {
       const results = await this.decode(imageData, { profile });
       usedProfile = profile;
       const extracted = envelopesFromResults(results);
-      envelopes = extracted.envelopes;
-      malformed = extracted.malformed;
+      if (mergeProfiles) {
+        // Union across passes; identical chunks are harmless duplicates.
+        for (const envelope of extracted.envelopes) envelopes.push(envelope);
+        for (const bad of extracted.malformed) malformed.push(bad);
+        stray = Math.max(stray, extracted.stray);
+        continue;
+      }
+      envelopes.length = 0;
+      malformed.length = 0;
+      for (const envelope of extracted.envelopes) envelopes.push(envelope);
+      for (const bad of extracted.malformed) malformed.push(bad);
       stray = extracted.stray;
       if (results.length > 0) break; // found a QR (ours or foreign): stop trying
     }

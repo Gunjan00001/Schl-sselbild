@@ -14,9 +14,9 @@ This is a college / proof-of-concept project, **not** a production security prod
 
 ## Status
 
-**1.0.0** — retargeted from a native Quest APK to a Mixed Reality Link desktop
+**1.0.1** — retargeted from a native Quest APK to a Mixed Reality Link desktop
 app, with a sharpened scan engine, a rebuilt Soft Glass UI and Blender-made
-brand assets. Verified by **63 unit tests** and an **18-step headless-Chrome
+brand assets. Verified by **66 unit tests** and an **18-step headless-Chrome
 end-to-end suite** that plays real QR pages into a fake webcam.
 
 | | |
@@ -25,7 +25,7 @@ end-to-end suite** that plays real QR pages into a fake webcam.
 | **Scan** | Pick the camera (prefers `Mixed Reality Link Passthrough`) → decode every QR → collect chunks across frames → decrypt → show plaintext |
 | **Also** | Import a page image (file, drag-drop or paste), in-memory demo page, one-click self-test |
 | **UI** | Five screens (Home, Create, Scan, Decoded, Settings) + Help and Key dialogs, Soft Glass 2.0 “Aurora” theme |
-| **Engine** | WebCrypto AES-256-GCM · zxing-wasm multi-symbol reader (vendored, offline) · cross-frame `ChunkCollector` · profiled decode passes |
+| **Engine** | WebCrypto AES-256-GCM · zxing-wasm multi-symbol reader (vendored, offline) · cross-frame `ChunkCollector` · profiled decode passes (quick → thorough, unioned for still images) · full-resolution thorough frames |
 | **Compatibility** | Byte-compatible with the Python oracle (`legacy/python`) and the archived Quest port (`legacy/quest-unity`) in both directions |
 
 ## How Mixed Reality Link fits
@@ -94,12 +94,12 @@ tests.
 
 ## What changed from the native Quest port
 
-| | Quest port (`legacy/quest-unity`, v0.7.0) | Mixed Reality Link edition (v1.0.0) |
+| | Quest port (`legacy/quest-unity`, v0.7.0) | Mixed Reality Link edition (v1.0.1) |
 |---|---|---|
 | Runtime | Unity 6 + Meta XR SDK, ARM64 APK on Quest | Static web app in Edge/Chrome on the Windows PC; shown via MRL virtual monitor |
 | Camera | `Meta.XR.PassthroughCameraAccess` in-headset | `getUserMedia` on the MRL Passthrough webcam, preferred automatically by label |
 | Spatial overlay | World-space canvas pinned to the page | Plaintext on the virtual monitor (no pose from MRL) |
-| Scan engine | Decode every QR in one frame; all chunks must be visible together | **Chunks are collected across frames**, cheap/thorough decode profiles, structured statuses, 3-second INVALID recovery |
+| Scan engine | Decode every QR in one frame; all chunks must be visible together | **Chunks are collected across frames**, cheap/thorough decode profiles (unioned for still images, full-res on thorough frames), structured statuses, 3-second INVALID recovery |
 | Crypto | Pure-managed C# AES-GCM | Browser-native WebCrypto AES-256-GCM |
 | QR library | ZXing.Net (`zxing.dll`) | zxing-wasm reader 3.1.9 (vendored, 0.9 MB, offline) |
 | UI | World-space uGUI, controller rays + keypad | Responsive DOM/CSS, Soft Glass 2.0, mouse/keyboard, S/M/L type scale, colour-blind palette |
@@ -119,7 +119,7 @@ Schl-sselbild/
 ├── server/server.mjs           # zero-dependency static server on 127.0.0.1 (localhost = secure context)
 ├── start.cmd / start.sh        # one-click launch (opens Edge app mode on Windows)
 ├── tests/
-│   ├── unit/                   # 63 node:test tests (engine, camera selection, settings, keystore)
+│   ├── unit/                   # 66 node:test tests (engine, camera selection, settings, keystore)
 │   ├── e2e/                    # 18-step headless-Chrome suite with fake webcam video (Y4M)
 │   ├── oracle/gcm_oracle.py    # independent Python/OpenSSL AES-GCM oracle
 │   └── fixtures/               # Python-made pages + oracle vectors
@@ -169,7 +169,7 @@ settings (medium / large type), key dialog, help, imported-image decode.
 ## Testing
 
 ```bash
-npm test          # or: node --test tests/unit/*.test.mjs     → 63/63
+npm test          # or: node --test tests/unit/*.test.mjs     → 66/66
 npm run test:e2e  # or: node tests/e2e/e2e.mjs                → 18/18 + screenshots
 ```
 

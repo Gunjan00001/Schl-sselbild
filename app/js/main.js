@@ -39,6 +39,7 @@ const state = {
   invalidTimer: null,
   modalReturnFocus: null,
   lastDecoded: null,
+  scanBannerKey: null,
 };
 
 let scanner = null;
@@ -338,8 +339,18 @@ function updateScanToggle() {
 }
 
 function showScanBanner(tone, title, text) {
+  // Frames arrive many times per second; skip identical banner writes so the
+  // DOM is not rebuilt (and nothing flickers) while the status is unchanged.
+  const key = `${tone}|${title}|${text}`;
+  if (state.scanBannerKey === key) return;
+  state.scanBannerKey = key;
   const icons = { warn: "alert", bad: "x", ok: "check", info: "info" };
   setBanner(el("scan-banner"), { tone, iconHtml: icon(icons[tone] || "info", 18), title, text });
+}
+
+function hideScanBanner() {
+  state.scanBannerKey = null;
+  hideBanner(el("scan-banner"));
 }
 
 function showScanInvalid(result) {
@@ -409,7 +420,7 @@ function handleScanResult(result) {
 async function startScanning() {
   if (state.scanning) return;
   clearTimeout(state.invalidTimer);
-  hideBanner(el("scan-banner"));
+  hideScanBanner();
 
   // Re-enumerate once (inside the click gesture) so device labels and the MRL
   // Passthrough preference are fresh.
@@ -462,7 +473,7 @@ function stopScanning({ silent = false } = {}) {
     setViewportState("idle");
     setChip("idle", "READY");
     setProgress(0, 0);
-    hideBanner(el("scan-banner"));
+    hideScanBanner();
     el("scan-ph-title").textContent = SCAN_PLACEHOLDER_DEFAULT.title;
     el("scan-ph-text").textContent = SCAN_PLACEHOLDER_DEFAULT.text;
   }
@@ -477,10 +488,12 @@ function onScanEnter() {
 }
 
 async function decodeStill(imageData, { source, profiles = ["balanced", "thorough"] }) {
-  hideBanner(el("scan-banner"));
+  // Still images never change, so every profile runs and their detections are
+  // merged: a QR only the thorough pass can read still completes the page.
+  hideScanBanner();
   try {
     const fresh = new FrameScanner({ key: state.key });
-    const result = await fresh.processFrame(imageData, { profiles });
+    const result = await fresh.processFrame(imageData, { profiles, mergeProfiles: true });
     if (result.status === ScanStatus.DECODED) {
       openDecoded(result, source);
       return result;
@@ -528,7 +541,7 @@ async function scanDemoPage() {
   showScanBanner("info", "COMPOSING DEMO PAGE…", "Encrypting a demo secret and scanning the page in memory.");
   try {
     const composed = await composePage(DEMO_SECRET, state.key, { titleRenderer });
-    await decodeStill(composed.raster.toImageDataLike(), { source: "demo", profiles: ["thorough"] });
+    await decodeStill(composed.raster.toImageDataLike(), { source: "demo", profiles: ["balanced", "thorough"] });
   } catch (error) {
     showScanBanner("bad", "× DEMO FAILED", describeError(error));
     toast(describeError(error), "bad");
@@ -682,7 +695,10 @@ async function simulateScan() {
   setButtonBusy(el("create-sendscan-btn"), true, "Scanning…");
   try {
     const fresh = new FrameScanner({ key: state.key });
-    const result = await fresh.processFrame(state.composed.raster.toImageDataLike(), { profiles: ["thorough"] });
+    const result = await fresh.processFrame(state.composed.raster.toImageDataLike(), {
+      profiles: ["balanced", "thorough"],
+      mergeProfiles: true,
+    });
     if (result.status === ScanStatus.DECODED) {
       openDecoded(result, "demo");
     } else {

@@ -203,6 +203,33 @@ test("a complete but tampered chunk set reports AUTH_FAILED", async () => {
   assert.equal(r.reason, ErrorCodes.AUTH_FAILED);
 });
 
+test("still-image merging: detections from several profiles are unioned into one page", async () => {
+  // A 3-chunk page split into envelopes; two fake decoder passes each see a
+  // different subset: balanced finds chunks 0 and 1, thorough finds 1 and 2.
+  const blob = await aesGcmEncrypt("N".repeat(740), key);
+  assert.equal(blob.length, 768);
+  const envelopes = splitBlob(blob);
+  const decode = async (image, { profile }) => {
+    const indexes = profile === "balanced" ? [0, 1] : [1, 2];
+    return indexes.map((i) => ({ bytes: envelopes[i], text: "", rotation: 0, isInverted: false }));
+  };
+  const blank = Raster.white(64, 64).toImageDataLike();
+
+  // Without merging, the scanner stops at the first profile with results: 2/3.
+  const partial = new FrameScanner({ key, decode });
+  const collecting = await partial.processFrame(blank, { profiles: ["balanced", "thorough"] });
+  assert.equal(collecting.status, ScanStatus.COLLECTING);
+  assert.deepEqual([collecting.have, collecting.total, collecting.missing], [2, 3, [2]]);
+
+  // With mergeProfiles, both passes are unioned and the page completes.
+  const merged = new FrameScanner({ key, decode });
+  const result = await merged.processFrame(blank, { profiles: ["balanced", "thorough"], mergeProfiles: true });
+  assert.equal(result.status, ScanStatus.DECODED);
+  assert.equal(result.plaintext, "N".repeat(740));
+  assert.equal(result.chunkCount, 3);
+  assert.deepEqual(result.profiles, ["balanced", "thorough"]);
+});
+
 test("profilesForFrame schedules thorough passes by sensitivity", () => {
   assert.deepEqual(profilesForFrame("quick", 0), ["quick", "thorough"]);
   assert.deepEqual(profilesForFrame("quick", 1), ["quick"]);

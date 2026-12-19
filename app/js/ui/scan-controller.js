@@ -6,7 +6,14 @@
 import { profilesForFrame } from "../core/scanner.js";
 
 export const MAX_DECODE_EDGE = 1280;
+/** Thorough passes get the camera's full resolution so small/distant QRs survive. */
+export const MAX_THOROUGH_EDGE = 1920;
 const BASE_INTERVAL_MS = 55;
+
+/** Long-edge cap for a frame decoded with `profiles`. */
+export function decodeEdgeFor(profiles) {
+  return Array.isArray(profiles) && profiles.includes("thorough") ? MAX_THOROUGH_EDGE : MAX_DECODE_EDGE;
+}
 
 export class ScanLoop {
   /**
@@ -22,15 +29,22 @@ export class ScanLoop {
     this.running = false;
     this.frameIndex = 0;
     this.timer = null;
+    this.canvas = null; // created lazily in start() so constructing the loop needs no DOM
+    this.ctx = null;
+    this.stats = { fps: 0, emaMs: 0, frames: 0, windowStart: 0, windowFrames: 0 };
+  }
+
+  _ensureCanvas() {
+    if (this.canvas) return;
     this.canvas = document.createElement("canvas");
     this.ctx = this.canvas.getContext("2d", { willReadFrequently: true });
-    this.stats = { fps: 0, emaMs: 0, frames: 0, windowStart: 0, windowFrames: 0 };
   }
 
   start() {
     if (this.running) return;
     this.running = true;
     this.frameIndex = 0;
+    this._ensureCanvas();
     const now = time();
     this.stats = { fps: 0, emaMs: 0, frames: 0, windowStart: now, windowFrames: 0 };
     this._schedule(0);
@@ -58,8 +72,9 @@ export class ScanLoop {
     const video = this.video;
 
     if (video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+      const profiles = profilesForFrame(this.getSensitivity(), this.frameIndex++);
       const longEdge = Math.max(video.videoWidth, video.videoHeight);
-      const scale = Math.min(1, MAX_DECODE_EDGE / longEdge);
+      const scale = Math.min(1, decodeEdgeFor(profiles) / longEdge);
       const width = Math.max(1, Math.round(video.videoWidth * scale));
       const height = Math.max(1, Math.round(video.videoHeight * scale));
       if (this.canvas.width !== width || this.canvas.height !== height) {
@@ -69,7 +84,6 @@ export class ScanLoop {
       this.ctx.drawImage(video, 0, 0, width, height);
       const image = this.ctx.getImageData(0, 0, width, height);
 
-      const profiles = profilesForFrame(this.getSensitivity(), this.frameIndex++);
       const result = await this.scanner.processFrame(image, { profiles });
       if (!this.running) return;
 

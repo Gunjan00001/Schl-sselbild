@@ -69,7 +69,7 @@ Blender-rendered icons give it a Start-menu entry and its own window.
 node scripts/install-deps.mjs   # fetch zxing-wasm, qrcode-generator, pngjs tarballs into node_modules
 node scripts/vendor.mjs         # copy browser files into app/vendor/ (committed; only needed when updating)
 npm start                       # node server/server.mjs
-npm test                        # 63 unit tests
+npm test                        # 66 unit tests
 npm run test:e2e                # 18-step headless-Chrome E2E + docs/screenshots
 ```
 

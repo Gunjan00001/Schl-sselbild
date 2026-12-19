@@ -127,7 +127,7 @@ are appended and the `rules.md` ledger records the version each shipped in.
   browser; the camera → decode → decrypt path deserves a real browser test as
   close to the device as possible. A fake webcam makes the optical loop
   deterministic on any Linux/Windows/macOS dev box.
-- **Consequence:** `npm test` (63 tests) and `npm run test:e2e` (18 steps +
+- **Consequence:** `npm test` (66 tests at 1.0.1) and `npm run test:e2e` (18 steps +
   screenshots) run without headset hardware. Still hardware-only: real MRL
   passthrough quality and the actual `Mixed Reality Link Passthrough` device
   label on a paired PC.
@@ -142,3 +142,20 @@ are appended and the `rules.md` ledger records the version each shipped in.
   major entry.
 - **Consequence:** Tag `1.0.0` marks the retarget; later engine/UI polish that
   does not break the architecture bumps the minor or bugs field as usual.
+
+## D32 — Second engine pass: profile union for stills, full-res thorough frames (1.0.1)
+
+- **Decision:** (a) For still images (import, demo, simulate, self-test) run
+  every decode profile and **union** their envelopes (`mergeProfiles`), instead
+  of stopping at the first profile that saw a QR. (b) In the live loop, draw
+  frames scheduled with a `thorough` pass at up to 1920 px
+  (`decodeEdgeFor`), keeping quick/balanced frames capped at 1280 px. (c) Do
+  not rewrite the Scan banner when its tone/title/text are unchanged.
+- **Reason:** (a) A balanced pass can see two of three QRs and the thorough pass
+  the missing one; one frame of a still image is all there is, so partial
+  results should be combined. (b) Downscaling to 1280 px throws away detail the
+  passthrough camera provided exactly when the cheap pass has failed and the
+  thorough pass is trying hardest. (c) Rebuilding the banner DOM 18×/s while
+  the status is unchanged is wasted work and can flicker.
+- **Consequence:** No wire-format change. New unit tests cover the union and
+  the edge cap (unit total 63 → 66); E2E stays 18/18. Version `1.0.1`.

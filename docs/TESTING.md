@@ -11,7 +11,10 @@ npm run test:e2e    # node tests/e2e/e2e.mjs              → 18 steps + screens
 Requirements: Node 22+ (built-in `node:test`, `WebSocket`, `fetch`), Google
 Chrome (`CHROME_PATH` to override `/bin/google-chrome`), and `python3` with
 `cryptography` for the live OpenSSL interop test (that one test skips cleanly if
-the oracle is unavailable).
+the oracle is unavailable). On a fresh clone run `node scripts/install-deps.mjs`
+once first — it extracts `pngjs` (used only by the test helpers to read PNG
+fixtures) and the libraries that `scripts/vendor.mjs` copies into `app/vendor/`.
+The app itself needs none of this to run.
 
 ## Unit tests — 66 (`tests/unit/`)
 

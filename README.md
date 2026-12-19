@@ -186,7 +186,9 @@ npm run test:e2e  # or: node tests/e2e/e2e.mjs                → 18/18 + screen
 
 - **App:** vanilla ES modules + CSS, no build step. Runtime dependencies are
   vendored in `app/vendor/` (zxing-wasm 3.1.9, qrcode-generator 2.0.4);
-  `node scripts/install-deps.mjs && node scripts/vendor.mjs` refreshes them.
+  `node scripts/install-deps.mjs && node scripts/vendor.mjs` refreshes them;
+  run `node scripts/install-deps.mjs` once on a fresh clone before `npm test`
+  (it also extracts `pngjs`, which only the Node test helpers use).
 - **Tests/dev:** Node.js 22 (built-in `node:test`, `WebSocket`, `fetch`),
   `pngjs` for reading/writing PNGs in Node, Google Chrome for E2E.
 - **Blender 4.5 LTS:** `blender/build_assets.py` builds the emblem and concept
